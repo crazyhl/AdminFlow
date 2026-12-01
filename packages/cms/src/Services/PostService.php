@@ -8,10 +8,12 @@ use AdminFlow\CMS\Exceptions\ConcurrencyConflictException;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\Core\Models\User;
 use AdminFlow\Core\Services\AuditLogger;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class PostService
@@ -171,9 +173,10 @@ class PostService
     }
 
     /**
-     * 更新内容（带乐观并发锁校验与 Markdown 锁外预渲染）
+     * 更新内容（带乐观并发锁校验、锁内发布授权与 Markdown 锁外预渲染）
      *
      * @param array<string, mixed> $data
+     * @throws AuthorizationException
      * @throws ConcurrencyConflictException
      * @throws ValidationException
      */
@@ -186,6 +189,8 @@ class PostService
             return DB::transaction(function () use ($post, $data, $expectedVersion, $actor): Post {
                 $fresh = $this->lockAndValidateVersion($post->id, $expectedVersion);
 
+                $originalStatus = $fresh->status;
+
                 $beforeState = [
                     'title' => $fresh->title,
                     'status' => $fresh->status->value,
@@ -193,6 +198,9 @@ class PostService
                 ];
 
                 $this->dataResolver->applyUpdates($fresh, $data, $this->markdownService);
+
+                // 依据加锁后的最新行与即将写入的实际值判定发布授权
+                $this->authorizePublishMutation($fresh, $originalStatus);
 
                 $fresh->lock_version++;
                 $fresh->save();
@@ -298,5 +306,26 @@ class PostService
         }
 
         return $fresh;
+    }
+
+    /**
+     * 发布授权：状态跨越「已发布」边界，或已发布内容实际将写入的发布时间与原值不同
+     *
+     * published_at 的差异按 Eloquent 日期序列化格式（Y-m-d H:i:s）比较，
+     * 与 MySQL DATETIME 实际存储精度一致，不经过 Unix 时间戳换算。
+     * 空值提交被保存兜底填充为当前时间时同样构成发布变更。
+     * 草稿与归档内容不对外公开，其计划时间调整仍属编辑权限范围。
+     *
+     * @throws AuthorizationException
+     */
+    private function authorizePublishMutation(Post $fresh, PostStatus $originalStatus): void
+    {
+        $isStatusToggled = ($fresh->status === PostStatus::PUBLISHED) !== ($originalStatus === PostStatus::PUBLISHED);
+
+        $isPublishTimeChanged = $originalStatus === PostStatus::PUBLISHED && $fresh->isDirty('published_at');
+
+        if ($isStatusToggled || $isPublishTimeChanged) {
+            Gate::authorize('publish', $fresh);
+        }
     }
 }

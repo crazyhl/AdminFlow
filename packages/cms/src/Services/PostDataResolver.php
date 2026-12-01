@@ -46,6 +46,33 @@ class PostDataResolver
     }
 
     /**
+     * 解析更新时最终写入数据库的发布时间
+     *
+     * 仅当提交值与表单回填格式 Y-m-d H:i 完全一致（即分钟精度显示值未改动）时沿用库内原值，
+     * 保留数据库原有的秒，避免无发布权限的普通保存把 :42 秒静默抹成 :00。
+     */
+    public function resolveUpdatedPublishedAt(Post $post, PostStatus $status, mixed $publishedAt): ?Carbon
+    {
+        if ($this->isUnchangedFormValue($post, $publishedAt)) {
+            return $post->published_at;
+        }
+
+        return $this->resolvePublishedAt($status, $publishedAt, $post->published_at);
+    }
+
+    /**
+     * 判断提交值是否等于表单回填的分钟精度原值
+     */
+    private function isUnchangedFormValue(Post $post, mixed $publishedAt): bool
+    {
+        if (!is_string($publishedAt) || $post->published_at === null) {
+            return false;
+        }
+
+        return $publishedAt === $post->published_at->format('Y-m-d H:i');
+    }
+
+    /**
      * 解析新建内容固定链接（手填原样校验占用，留空按标题自动生成）
      *
      * @throws ValidationException
@@ -115,37 +142,5 @@ class PostDataResolver
     private function resolveNullableString(mixed $value): ?string
     {
         return $value !== null && trim((string) $value) !== '' ? trim((string) $value) : null;
-    }
-
-    /**
-     * 判断是否修改了已发布内容的发布时间
-     */
-    public function isPublishedAtModified(Post $post, ?string $inputDate): bool
-    {
-        if ($inputDate === null || trim($inputDate) === '') {
-            return false;
-        }
-
-        try {
-            $parsed = Carbon::parse($inputDate);
-        } catch (\Throwable) {
-            return false;
-        }
-
-        return $post->published_at?->format('Y-m-d H:i') !== $parsed->format('Y-m-d H:i');
-    }
-
-    /**
-     * 校验更新操作是否涉及发布授权（状态变更或修改已发布内容的发布时间）
-     */
-    public function requiresPublishAuthorization(Post $post, mixed $newStatus, ?string $newPublishedAt): bool
-    {
-        $newIsPublished = $newStatus === PostStatus::PUBLISHED || $newStatus === PostStatus::PUBLISHED->value;
-        $isStatusToggled = $newIsPublished !== ($post->status === PostStatus::PUBLISHED);
-        $isPublishDateModified =
-            ($post->status === PostStatus::PUBLISHED || $newIsPublished)
-            && $this->isPublishedAtModified($post, $newPublishedAt);
-
-        return $isStatusToggled || $isPublishDateModified;
     }
 }

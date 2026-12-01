@@ -8,7 +8,6 @@ use AdminFlow\CMS\Exceptions\ConcurrencyConflictException;
 use AdminFlow\CMS\Http\Requests\PostRequest;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Services\MarkdownService;
-use AdminFlow\CMS\Services\PostDataResolver;
 use AdminFlow\CMS\Services\PostService;
 use AdminFlow\Core\Http\Responses\HtmxResponse;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +27,6 @@ final class PostController extends Controller
     public function __construct(
         private readonly PostService $postService,
         private readonly MarkdownService $markdownService,
-        private readonly PostDataResolver $postDataResolver,
     ) {}
 
     /**
@@ -184,14 +182,7 @@ final class PostController extends Controller
     {
         Gate::authorize('update', $post);
 
-        if ($this->postDataResolver->requiresPublishAuthorization(
-            $post,
-            $request->input('status'),
-            $request->input('published_at'),
-        )) {
-            Gate::authorize('publish', $post);
-        }
-
+        // 发布授权由 PostService 在加锁事务内按实际写入值判定，避免与持久化结果分叉
         $expectedVersion = (int) $request->input('lock_version');
 
         try {

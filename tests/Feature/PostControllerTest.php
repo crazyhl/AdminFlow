@@ -8,6 +8,7 @@ use AdminFlow\CMS\Models\Post;
 use AdminFlow\Core\Enums\Role;
 use AdminFlow\Core\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
@@ -1036,6 +1037,358 @@ class PostControllerTest extends TestCase
             ],
         );
         $normalUpdateResponse->assertRedirect();
+    }
+
+    /**
+     * 模拟无发布权限的角色（保留查看、创建与编辑能力）
+     */
+    private function denyPublishPermission(): void
+    {
+        Gate::before(static fn($user, $ability): ?bool => $ability === 'publish' ? false : null);
+    }
+
+    /**
+     * 构造发布时间带真实秒数的已发布文章
+     */
+    private function createPublishedPostWithSeconds(string $publishedAt = '2026-11-20 10:30:42'): Post
+    {
+        return Post::create([
+            'user_id' => $this->editor->id,
+            'title' => '原始已发布标题',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '原始正文',
+            'type' => PostType::POST,
+            'status' => PostStatus::PUBLISHED,
+            'published_at' => $publishedAt,
+            'lock_version' => 1,
+        ]);
+    }
+
+    /**
+     * 直接读取数据库原始 DATETIME 字符串，避免经 Carbon 格式化掩盖实际存储精度
+     */
+    private function rawPublishedAt(Post $post): ?string
+    {
+        $raw = DB::table('cms_posts')->where('id', $post->id)->value('published_at');
+
+        return $raw === null ? null : (string) $raw;
+    }
+
+    public function test_update_without_publish_permission_keeps_stored_seconds_when_minute_precision_value_unchanged(): void
+    {
+        $this->denyPublishPermission();
+
+        $post = $this->createPublishedPostWithSeconds();
+
+        // 表单只回填到分钟，编辑未改显示值，仅修改正文
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '仅修补正文的已发布文章',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '仅修改正文，不触碰发布时间',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-20 10:30',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame('仅修补正文的已发布文章', $post->title);
+        $this->assertSame(2, $post->lock_version);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_rejects_second_level_publish_time_change(): void
+    {
+        $this->denyPublishPermission();
+
+        $post = $this->createPublishedPostWithSeconds();
+
+        // 同一分钟内只改动秒数，仍属于发布时间变更，必须拦截
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '偷偷挪动秒数的文章',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-20 10:30:59',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertForbidden();
+
+        $post->refresh();
+        $this->assertSame('原始已发布标题', $post->title);
+        $this->assertSame(1, $post->lock_version);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_allows_identical_second_precision_value(): void
+    {
+        $this->denyPublishPermission();
+
+        $post = $this->createPublishedPostWithSeconds();
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '提交完整秒数的正常保存',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-20 10:30:42',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame('提交完整秒数的正常保存', $post->title);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_keeps_zero_second_stored_value(): void
+    {
+        $this->denyPublishPermission();
+
+        // 历史数据秒位为 00，分钟精度回填值与原值一致，不应被误判为发布时间变更
+        $post = $this->createPublishedPostWithSeconds('2026-11-01 08:00:00');
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '零秒历史数据正常保存',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-01 08:00',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame('2026-11-01 08:00:00', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_cannot_withdraw_published_post(): void
+    {
+        $this->denyPublishPermission();
+
+        $post = $this->createPublishedPostWithSeconds();
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '非法撤回文章',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'draft',
+            'published_at' => '2026-11-20 10:30',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertForbidden();
+
+        $post->refresh();
+        $this->assertSame(PostStatus::PUBLISHED, $post->status);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_cannot_backfill_publish_time_on_published_post(): void
+    {
+        $this->denyPublishPermission();
+
+        // 历史数据：已发布但缺少发布时间（对站点不可见）；空值提交会被保存兜底填为当前时间，属于发布行为
+        $post = Post::create([
+            'user_id' => $this->editor->id,
+            'title' => '缺少发布时间的已发布文章',
+            'slug' => 'published-without-time-post',
+            'body_markdown' => '正文',
+            'type' => PostType::POST,
+            'status' => PostStatus::PUBLISHED,
+            'published_at' => null,
+            'lock_version' => 1,
+        ]);
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '试图回填发布时间',
+            'slug' => 'published-without-time-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertForbidden();
+
+        $post->refresh();
+        $this->assertSame('缺少发布时间的已发布文章', $post->title);
+        $this->assertNull($this->rawPublishedAt($post));
+    }
+
+    public function test_update_with_publish_permission_backfills_missing_publish_time_on_published_post(): void
+    {
+        // 历史数据：已发布但缺少发布时间，有发布权限者可经保存兜底补齐
+        $post = Post::create([
+            'user_id' => $this->editor->id,
+            'title' => '待补齐发布时间的已发布文章',
+            'slug' => 'published-backfill-post',
+            'body_markdown' => '正文',
+            'type' => PostType::POST,
+            'status' => PostStatus::PUBLISHED,
+            'published_at' => null,
+            'lock_version' => 1,
+        ]);
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '补齐发布时间',
+            'slug' => 'published-backfill-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $backfilled = $this->rawPublishedAt($post);
+        $this->assertNotNull($backfilled);
+        $this->assertStringStartsWith(now()->format('Y-m-d'), $backfilled);
+    }
+
+    public function test_update_without_publish_permission_can_edit_draft_publish_date(): void
+    {
+        $this->denyPublishPermission();
+
+        // 草稿不对外公开，计划时间调整属于编辑权限范围，不应要求发布权限
+        $post = Post::create([
+            'user_id' => $this->editor->id,
+            'title' => '待排期的草稿',
+            'slug' => 'draft-scheduled-post',
+            'body_markdown' => '正文',
+            'type' => PostType::POST,
+            'status' => PostStatus::DRAFT,
+            'published_at' => '2026-11-30 09:00:00',
+            'lock_version' => 1,
+        ]);
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '待排期的草稿',
+            'slug' => 'draft-scheduled-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'draft',
+            'published_at' => '2026-12-05 09:00',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame(PostStatus::DRAFT, $post->status);
+        $this->assertSame(2, $post->lock_version);
+        $this->assertSame('2026-12-05 09:00:00', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_without_publish_permission_keeps_draft_publish_time_empty(): void
+    {
+        $this->denyPublishPermission();
+
+        // 草稿不涉及发布，空发布时间不应被兜底填充，也不应要求发布授权
+        $post = Post::create([
+            'user_id' => $this->editor->id,
+            'title' => '无发布时间的草稿',
+            'slug' => 'draft-without-time-post',
+            'body_markdown' => '正文',
+            'type' => PostType::POST,
+            'status' => PostStatus::DRAFT,
+            'published_at' => null,
+            'lock_version' => 1,
+        ]);
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '草稿正常保存',
+            'slug' => 'draft-without-time-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'draft',
+            'published_at' => '',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame('草稿正常保存', $post->title);
+        $this->assertNull($this->rawPublishedAt($post));
+    }
+
+    public function test_update_with_publish_permission_persists_real_publish_time_change(): void
+    {
+        $post = $this->createPublishedPostWithSeconds();
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '正式调整发布时间',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-21 09:15',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame('2026-11-21 09:15:00', $this->rawPublishedAt($post));
+    }
+
+    public function test_update_with_publish_permission_keeps_stored_seconds_when_minute_precision_value_unchanged(): void
+    {
+        $post = $this->createPublishedPostWithSeconds();
+
+        $response = $this->actingAs($this->editor, 'admin')->put(route('admin.cms.posts.update', $post), [
+            'title' => '有权限但不改发布时间',
+            'slug' => 'published-at-seconds-post',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'published',
+            'published_at' => '2026-11-20 10:30',
+            'lock_version' => 1,
+        ]);
+
+        $response->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame('有权限但不改发布时间', $post->title);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
+    }
+
+    public function test_htmx_update_without_publish_permission_keeps_stored_seconds(): void
+    {
+        $this->denyPublishPermission();
+
+        $post = $this->createPublishedPostWithSeconds();
+
+        $response = $this->actingAs($this->editor, 'admin')->withHeader('HX-Request', 'true')->put(
+            route('admin.cms.posts.update', $post),
+            [
+                'title' => 'HTMX 修补正文',
+                'slug' => 'published-at-seconds-post',
+                'body_markdown' => '正文',
+                'type' => 'post',
+                'status' => 'published',
+                'published_at' => '2026-11-20 10:30',
+                'lock_version' => 1,
+            ],
+        );
+
+        $response->assertOk();
+        $response->assertHeader('HX-Trigger');
+
+        $trigger = json_decode((string) $response->headers->get('HX-Trigger'), true);
+        $this->assertSame(2, $trigger['postSaved']['version']);
+
+        $post->refresh();
+        $this->assertSame('HTMX 修补正文', $post->title);
+        $this->assertSame('2026-11-20 10:30:42', $this->rawPublishedAt($post));
     }
 
     public function test_markdown_body_preserves_leading_spaces_and_trailing_newlines(): void

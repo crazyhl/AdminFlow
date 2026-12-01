@@ -72,7 +72,8 @@ trait AppliesPostUpdates
         }
 
         if (array_key_exists('published_at', $data)) {
-            $post->published_at = $this->resolvePublishedAt($post->status, $data['published_at'], $post->published_at);
+            // 分钟精度表单未改显示值时保留库内原有秒数，发布授权据此差异判定
+            $post->published_at = $this->resolveUpdatedPublishedAt($post, $post->status, $data['published_at']);
         }
 
         if (isset($data['is_pinned'])) {
