@@ -4,6 +4,7 @@ namespace AdminFlow\CMS\Http\Requests;
 
 use AdminFlow\CMS\Enums\PostStatus;
 use AdminFlow\CMS\Enums\PostType;
+use AdminFlow\CMS\Models\TaxonomyTerm;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -38,6 +39,19 @@ class PostRequest extends FormRequest
                 'max:255',
                 Rule::unique('cms_posts', 'slug')->ignore($postId),
             ],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists(TaxonomyTerm::class, 'id')->where('kind', TaxonomyTerm::CATEGORY),
+            ],
+            'tag_ids' => ['sometimes', 'array', 'list', 'max:100'],
+            'tag_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists(TaxonomyTerm::class, 'id')->where('kind', TaxonomyTerm::TAG),
+            ],
+            'clear_tags' => ['sometimes', 'boolean'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'body_markdown' => ['required', 'string'],
             'cover_image_url' => ['nullable', 'string', 'max:255'],
@@ -58,6 +72,8 @@ class PostRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'category_id.exists' => '所选分类已不可用，请重新选择。',
+            'tag_ids.*.exists' => '所选标签已不可用，请重新选择。',
             'title.required' => '文章标题不能为空',
             'title.max' => '文章标题不能超过 255 个字符',
             'slug.unique' => '该固定链接已存在，请更换',

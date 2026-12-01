@@ -32,6 +32,10 @@ trait AppliesPostUpdates
             }
         }
 
+        if (array_key_exists('category_id', $data)) {
+            $post->category_id = $data['category_id'] === null ? null : (int) $data['category_id'];
+        }
+
         if (array_key_exists('summary', $data)) {
             $post->summary = $this->resolveNullableString($data['summary']);
         }

@@ -9,6 +9,7 @@ use AdminFlow\CMS\Http\Requests\PostRequest;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Services\MarkdownService;
 use AdminFlow\CMS\Services\PostService;
+use AdminFlow\CMS\Services\PostTaxonomy;
 use AdminFlow\Core\Http\Responses\HtmxResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,8 @@ final class PostController extends Controller
                 'search' => ['nullable', 'string', 'max:255'],
                 'status' => ['nullable', 'string', Rule::enum(PostStatus::class)],
                 'type' => ['nullable', 'string', Rule::enum(PostType::class)],
+                'category_id' => ['nullable', 'integer', 'min:1', 'max:' . PHP_INT_MAX],
+                'tag_id' => ['nullable', 'integer', 'min:1', 'max:' . PHP_INT_MAX],
             ],
             [
                 'search.string' => '搜索参数格式不正确，必须为纯文本',
@@ -90,6 +93,8 @@ final class PostController extends Controller
             'search' => $validated['search'] ?? null,
             'status' => $validated['status'] ?? null,
             'type' => $validated['type'] ?? null,
+            'category_id' => $validated['category_id'] ?? null,
+            'tag_id' => $validated['tag_id'] ?? null,
         ];
 
         $posts = $this->postService->paginate($filters, perPage: 15);
@@ -102,7 +107,10 @@ final class PostController extends Controller
 
         $statistics = $this->postService->getStatistics();
 
-        return view('adminflow-cms::posts.index', compact('posts', 'filters', 'statuses', 'types', 'statistics'));
+        return view(
+            'adminflow-cms::posts.index',
+            compact('posts', 'filters', 'statuses', 'types', 'statistics') + PostTaxonomy::options(),
+        );
     }
 
     /**
@@ -123,7 +131,7 @@ final class PostController extends Controller
         $statuses = PostStatus::cases();
         $types = PostType::cases();
 
-        return view('adminflow-cms::posts.form', compact('post', 'statuses', 'types'));
+        return view('adminflow-cms::posts.form', compact('post', 'statuses', 'types') + PostTaxonomy::options());
     }
 
     /**
@@ -168,11 +176,12 @@ final class PostController extends Controller
     public function edit(Post $post): View
     {
         Gate::authorize('update', $post);
+        $post->load('tags');
 
         $statuses = PostStatus::cases();
         $types = PostType::cases();
 
-        return view('adminflow-cms::posts.form', compact('post', 'statuses', 'types'));
+        return view('adminflow-cms::posts.form', compact('post', 'statuses', 'types') + PostTaxonomy::options());
     }
 
     /**

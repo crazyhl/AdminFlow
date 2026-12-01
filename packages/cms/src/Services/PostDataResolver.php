@@ -124,6 +124,7 @@ class PostDataResolver
 
         return [
             'user_id' => $author->id,
+            'category_id' => $data['category_id'] ?? null,
             'title' => trim($data['title']),
             'slug' => $this->resolveCreateSlug($data['title'], $customSlug, $slugService),
             'summary' => $this->resolveNullableString($data['summary'] ?? null),

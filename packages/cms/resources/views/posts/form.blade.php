@@ -177,7 +177,26 @@
                 </div>
             </div>
 
-            <!-- 文章摘要 (可选) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="post-category" class="block mb-1 text-xs font-medium">主分类</label>
+                @include('adminflow-cms::components.select', [
+                    'id' => 'post-category', 'name' => 'category_id', 'placeholder' => '未分类',
+                    'options' => $categories->pluck('name', 'id')->all(), 'selected' => old('category_id', $post->category_id),
+                ])
+            </div>
+            <div>
+                <label for="post-tags" class="block mb-1 text-xs font-medium">标签</label>
+                <input type="hidden" name="clear_tags" value="1">
+                @include('adminflow-cms::components.select', [
+                    'id' => 'post-tags', 'name' => 'tag_ids[]', 'placeholder' => '选择标签',
+                    'options' => $tags->pluck('name', 'id')->all(), 'multiple' => true,
+                    'selected' => old('tag_ids', old('clear_tags') ? [] : ($post->exists ? $post->tags->modelKeys() : [])),
+                ])
+            </div>
+        </div>
+
+        <!-- 文章摘要 (可选) -->
             <div>
                 <label class="block font-medium text-stone-600 dark:text-stone-400 mb-1 text-xs">文章摘要 (可选，留空将从正文自动提取)</label>
                 <textarea name="summary" rows="2" placeholder="写一句简短的文章摘要..." class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/60 dark:bg-[#191919] text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:ring-1 focus:ring-stone-400">{{ old('summary', $post->summary) }}</textarea>

@@ -1417,21 +1417,18 @@ class PostControllerTest extends TestCase
         $this->assertStringContainsString("sessionStorage.removeItem('htmx-history-cache')", $content);
     }
 
-    public function test_reset_filter_link_waits_for_successful_request_before_removal(): void
+    public function test_reset_filter_link_targets_the_partial_and_keeps_a_regular_href(): void
     {
-        $response = $this->actingAs($this->editor, 'admin')->get(route('admin.cms.posts.index', [
-            'search' => 'keyword',
-        ]));
-        $response->assertOk();
-        $content = (string) $response->getContent();
-
-        $this->assertStringContainsString(
-            'hx-on::after-request="if (event.detail.successful) this.remove()"',
-            $content,
-        );
-        $this->assertStringNotContainsString(
-            'onclick="const f = this.closest(\'form\'); if (f) { f.reset(); f.querySelectorAll(\'input[name=search]\').forEach(el => el.value = \'\'); f.querySelectorAll(\'select\').forEach(el => el.value = \'\'); this.remove(); }"',
-            $content,
-        );
+        $url = route('admin.cms.posts.index');
+        $this
+            ->actingAs($this->editor, 'admin')
+            ->get(route('admin.cms.posts.index', [
+                'search' => 'keyword',
+            ]))
+            ->assertOk()
+            ->assertSee('data-reset-post-filters', false)
+            ->assertSee('href="' . $url . '"', false)
+            ->assertSee('hx-target="#posts-table-card"', false)
+            ->assertDontSee('this.remove()', false);
     }
 }

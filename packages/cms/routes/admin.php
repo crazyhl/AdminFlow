@@ -1,12 +1,29 @@
 <?php
 
 use AdminFlow\CMS\Http\Controllers\PostController;
+use AdminFlow\CMS\Http\Controllers\TaxonomyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/cms')
     ->middleware(['web', 'admin.auth'])
     ->name('admin.cms.')
     ->group(function (): void {
+        Route::get('taxonomy', [TaxonomyController::class, 'index'])->defaults('kind', 'category')->name(
+            'taxonomy.home',
+        );
+
+        Route::prefix('taxonomy/{kind}')
+            ->where(['kind' => 'category|tag'])
+            ->name('taxonomy.')
+            ->group(static function (): void {
+                Route::get('/', [TaxonomyController::class, 'index'])->name('index');
+                Route::post('/', [TaxonomyController::class, 'save'])->name('store');
+                Route::patch('/{termId}', [TaxonomyController::class, 'save'])->whereNumber('termId')->name('update');
+                Route::delete('/{termId}', [TaxonomyController::class, 'destroy'])
+                    ->whereNumber('termId')
+                    ->name('destroy');
+            });
+
         // 文章与独立页面管理
         Route::prefix('posts')
             ->name('posts.')

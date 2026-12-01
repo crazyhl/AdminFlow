@@ -10,6 +10,7 @@ use AdminFlow\CMS\Services\PostDataResolver;
 use AdminFlow\CMS\Services\PostService;
 use AdminFlow\CMS\Services\PostSlugService;
 use AdminFlow\Core\Enums\Role;
+use AdminFlow\Core\Models\User;
 use AdminFlow\Core\Services\NavigationRegistry;
 use AdminFlow\Core\Services\PermissionRegistry;
 use AdminFlow\Core\Services\UserService;
@@ -44,6 +45,10 @@ class CmsServiceProvider extends ServiceProvider
     {
         // 注册授权策略
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::define(
+            'cms.taxonomy.manage',
+            static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.taxonomy.manage'),
+        );
 
         // 注册插件权限
         if ($this->app->bound(PermissionRegistry::class)) {
@@ -56,6 +61,7 @@ class CmsServiceProvider extends ServiceProvider
                 'cms.posts.edit',
                 'cms.posts.publish',
                 'cms.posts.delete',
+                'cms.taxonomy.manage',
                 'cms.media.upload',
                 'cms.comments.moderate',
             ]);
@@ -80,6 +86,13 @@ class CmsServiceProvider extends ServiceProvider
                 'route' => 'admin.cms.posts.index',
                 'active' => 'admin.cms.posts.*',
                 'icon' => 'bi-pen',
+                'permission' => 'cms.posts.view',
+            ]);
+            $navRegistry->registerItem('cms', [
+                'title' => '分类与标签',
+                'route' => 'admin.cms.taxonomy.home',
+                'active' => 'admin.cms.taxonomy.*',
+                'icon' => 'bi-tags',
                 'permission' => 'cms.posts.view',
             ]);
         }

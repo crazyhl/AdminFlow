@@ -30,12 +30,14 @@ class PostService
      * @param array{
      *     search?: string|null,
      *     status?: string|null,
-     *     type?: string|null
+     *     type?: string|null,
+     *     category_id?: int|string|null,
+     *     tag_id?: int|string|null
      * } $filters
      */
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Post::query()->with('author');
+        $query = Post::query()->with(['author', 'category', 'tags']);
 
         $rawSearch = $filters['search'] ?? null;
         $search = is_string($rawSearch) ? trim($rawSearch) : '';
@@ -53,7 +55,18 @@ class PostService
         $type = is_string($rawType) ? PostType::tryFrom($rawType)?->value : null;
         $query->when($type !== null, static fn($q) => $q->where('type', $type));
 
-        return $query->orderByDesc('is_pinned')->orderByDesc('created_at')->paginate($perPage)->withQueryString();
+        $query->when($filters['category_id'] ?? null, static fn($q, $id) => $q->where('category_id', $id));
+        $query->when($filters['tag_id'] ?? null, static fn(
+            $q,
+            $id,
+        ) => $q->whereHas('tags', static fn($tags) => $tags->whereKey($id)));
+
+        return $query
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->appends($filters);
     }
 
     /**
@@ -153,8 +166,10 @@ class PostService
     private function executeCreateTransaction(array $data, User $author, ?string $customSlug = null): Post
     {
         return DB::transaction(function () use ($data, $author, $customSlug): Post {
+            PostTaxonomy::lockSelected($data);
             $attributes = $this->dataResolver->resolveCreateAttributes($data, $author, $customSlug, $this->slugService);
             $post = Post::query()->create($attributes);
+            PostTaxonomy::syncTags($post, $data);
 
             AuditLogger::record(
                 action: 'cms.posts.create',
@@ -187,6 +202,7 @@ class PostService
 
         try {
             return DB::transaction(function () use ($post, $data, $expectedVersion, $actor): Post {
+                PostTaxonomy::lockSelected($data);
                 $fresh = $this->lockAndValidateVersion($post->id, $expectedVersion);
 
                 $originalStatus = $fresh->status;
@@ -204,6 +220,7 @@ class PostService
 
                 $fresh->lock_version++;
                 $fresh->save();
+                PostTaxonomy::syncTags($fresh, $data);
 
                 AuditLogger::record(
                     action: 'cms.posts.update',

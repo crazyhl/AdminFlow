@@ -8,6 +8,7 @@ use AdminFlow\Core\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $category_id
  * @property string $title
  * @property string $slug
  * @property string|null $summary
@@ -47,6 +49,7 @@ class Post extends Model
      */
     protected $fillable = [
         'user_id',
+        'category_id',
         'title',
         'slug',
         'summary',
@@ -70,6 +73,7 @@ class Post extends Model
     {
         return [
             'type' => PostType::class,
+            'category_id' => 'integer',
             'status' => PostStatus::class,
             'published_at' => 'datetime',
             'is_pinned' => 'boolean',
@@ -86,6 +90,18 @@ class Post extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<TaxonomyTerm, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(TaxonomyTerm::class);
+    }
+
+    /** @return BelongsToMany<TaxonomyTerm, $this> */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(TaxonomyTerm::class, 'cms_post_tags', 'post_id', 'term_id')->orderBy('name');
     }
 
     /**

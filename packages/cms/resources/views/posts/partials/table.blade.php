@@ -41,6 +41,16 @@
                                 <div class="text-[11px] text-stone-400 font-mono mt-0.5 flex items-center gap-1.5">
                                     <span>/{{ $post->type->value === 'page' ? 'p' : 'posts' }}/{{ $post->slug }}</span>
                                 </div>
+                                @if($post->category || $post->tags->isNotEmpty())
+                                    <div class="mt-1 flex flex-wrap gap-1 text-xs text-stone-600 dark:text-stone-300">
+                                        @if($post->category)
+                                            <span class="rounded bg-stone-100 dark:bg-stone-800 px-1.5">{{ $post->category->name }}</span>
+                                        @endif
+                                        @foreach($post->tags as $tag)
+                                            <span class="rounded border border-stone-200 dark:border-stone-700 px-1.5">{{ $tag->name }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 text-stone-600 dark:text-stone-400">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono {{ $post->type === \AdminFlow\CMS\Enums\PostType::PAGE ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300' : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300' }}">

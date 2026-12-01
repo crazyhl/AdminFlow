@@ -58,6 +58,29 @@ document.addEventListener('showToast', (event) => {
     }
 });
 
+document.addEventListener('taxonomySaved', async (event) => {
+    const overlay = document.getElementById(event.detail.overlay);
+    if (overlay) {
+        await window.HSOverlay?.getInstance(overlay, true)?.element.close();
+    }
+
+    document.body.dispatchEvent(new CustomEvent('taxonomyRefresh', { bubbles: true }));
+});
+
+document.addEventListener('htmx:afterRequest', (event) => {
+    const { elt, successful } = event.detail;
+    if (!successful || !elt?.matches('[data-reset-post-filters]')) {
+        return;
+    }
+
+    const form = elt.closest('form');
+    form.querySelector('input[name="search"]').value = '';
+    form.querySelectorAll('select').forEach((select) => {
+        select.value = '';
+        window.HSSelect?.getInstance(select)?.setValue('');
+    });
+});
+
 // 6. 支持文章保存成功后自动更新隐藏域版本号与界面徽章 (无刷新零闪白)
 document.addEventListener('postSaved', (event) => {
     const detail = event.detail || {};
