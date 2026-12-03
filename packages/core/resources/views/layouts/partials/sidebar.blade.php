@@ -10,7 +10,7 @@
                 <span class="text-xs font-semibold tracking-tight text-stone-900 dark:text-stone-100 sidebar-brand-name truncate">AdminFlow</span>
             </a>
             <div class="flex items-center gap-1.5 sidebar-label">
-                <span class="text-[10px] bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded font-mono">v1.0</span>
+                <span class="text-[10px] bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded font-mono">v{{ $appVersion ?? config('adminflow.version') }}</span>
                 <!-- 移动端关闭按钮 -->
                 <button type="button" class="lg:hidden p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" data-hs-overlay="#hs-application-sidebar" aria-label="关闭侧边栏">
                     <i class="bi bi-x-lg text-xs"></i>

@@ -25,6 +25,9 @@ class CoreServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // 合并核心配置（版本号等），宿主可在 config/adminflow.php 覆盖
+        $this->mergeConfigFrom(__DIR__ . '/../../config/adminflow.php', 'adminflow');
+
         $this->app->singleton(PermissionRegistry::class, static fn() => new PermissionRegistry());
 
         $this->app->singleton(NavigationRegistry::class, static fn() => new NavigationRegistry());
@@ -70,12 +73,18 @@ class CoreServiceProvider extends ServiceProvider
         // 自动加载核心视图
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'adminflow-core');
 
+        // 允许宿主项目发布核心配置文件
+        $this->publishes([
+            __DIR__ . '/../../config/adminflow.php' => config_path('adminflow.php'),
+        ], 'adminflow-config');
+
         // 侧边栏公共视图合成器 (解耦 Blade 视图对 Model 的直接依赖)
         View::composer('adminflow-core::layouts.partials.sidebar', function (\Illuminate\View\View $view): void {
             /** @var NavigationRegistry $navRegistry */
             $navRegistry = $this->app->make(NavigationRegistry::class);
 
             $view->with([
+                'appVersion' => config('adminflow.version'),
                 'sidebarUserCount' => User::query()->count(),
                 'customSidebarSections' => $navRegistry->getVisibleSections(),
             ]);
