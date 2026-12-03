@@ -12,6 +12,17 @@
         'optionClasses' => 'cursor-pointer rounded-md px-2 py-2 text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 focus:bg-stone-100 dark:focus:bg-stone-800',
         'optionTemplate' => '<div class="flex items-center justify-between gap-2"><span data-title></span><i aria-hidden="true" class="bi bi-check-lg hidden hs-selected:block"></i></div>',
     ];
+    if (isset($searchPlaceholder)) {
+        $config += [
+            'hasSearch' => true,
+            'searchPlaceholder' => $searchPlaceholder,
+            'searchTemplate' => '<input type="search" aria-label="' . e($searchPlaceholder) . '" autocomplete="off" data-select-search>',
+            'searchWrapperClasses' => 'sticky top-0 z-10 bg-white dark:bg-[#202020] p-1',
+            'searchClasses' => 'w-full rounded-md border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#191919] px-2 py-2 text-sm text-stone-800 dark:text-stone-200 focus:ring-1 focus:ring-stone-400',
+            'searchNoResultText' => '没有匹配的文章或独立页面',
+            'searchNoResultClasses' => 'px-2 py-2 text-sm text-stone-600 dark:text-stone-400',
+        ];
+    }
 @endphp
 <select id="{{ $id }}" name="{{ $name }}" class="hidden" @if($multiple ?? false) multiple @endif
         aria-label="{{ $placeholder }}" data-hs-select="{{ json_encode($config, JSON_THROW_ON_ERROR) }}">

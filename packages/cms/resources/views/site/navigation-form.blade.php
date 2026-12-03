@@ -32,6 +32,7 @@
         @include('adminflow-cms::components.select', [
             'id' => 'navigation-post-' . $key, 'name' => 'post_id', 'placeholder' => '选择内容',
             'inModal' => true,
+            'searchPlaceholder' => '搜索标题或类型',
             'selected' => $showErrors ? old('post_id') : $item->post_id,
         ])
     </div>

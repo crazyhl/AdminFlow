@@ -18,8 +18,43 @@ document.addEventListener('htmx:configRequest', (event) => {
     }
 });
 
-// 2. htmx 局部置换 DOM 后，自动重新挂载 Preline UI 组件 (下拉菜单、折叠卡片、模态窗等)
+const initialModalForms = new WeakMap();
+
+function rememberModalForms() {
+    for (const modal of document.querySelectorAll('[data-reset-modal-form]')) {
+        if (initialModalForms.has(modal)) {
+            continue;
+        }
+
+        const form = modal.querySelector('form');
+        if (form) {
+            initialModalForms.set(modal, form.cloneNode(true));
+        }
+    }
+}
+
+// Capture server-rendered forms before Preline adds controls or HTMX renders errors.
+rememberModalForms();
 document.addEventListener('htmx:afterSwap', () => {
+    rememberModalForms();
+    window.HSStaticMethods?.autoInit();
+});
+
+document.addEventListener('close.hs.overlay', (event) => {
+    const initial = initialModalForms.get(event.target);
+    if (!initial) {
+        return;
+    }
+
+    const form = event.target.querySelector('form');
+    if (!form) {
+        return;
+    }
+
+    const replacement = initial.cloneNode(true);
+    form.replaceWith(replacement);
+    replacement.parentElement.scrollTop = 0;
+    htmx.process(replacement);
     window.HSStaticMethods?.autoInit();
 });
 
@@ -69,6 +104,12 @@ for (const [saved, refresh] of [['taxonomySaved', 'taxonomyRefresh'], ['navigati
         document.body.dispatchEvent(new CustomEvent(refresh, { bubbles: true }));
     });
 }
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing && event.target.matches('[data-select-search]')) {
+        event.preventDefault();
+    }
+});
 
 document.addEventListener('change', (event) => {
     if (!event.target.matches('[data-navigation-form] input[name="kind"]')) {
