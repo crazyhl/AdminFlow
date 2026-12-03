@@ -4,10 +4,11 @@
     'subtitle' => null,
     'icon' => null,
     'maxWidth' => 'max-w-md',
+    'scrollable' => false,
 ])
 
 <div id="{{ $id }}" class="hs-overlay hidden fixed inset-0 z-70 overflow-x-hidden overflow-y-auto bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4" tabindex="-1">
-    <div class="hs-overlay-open:opacity-100 hs-overlay-open:scale-100 opacity-0 scale-95 transition-all duration-200 w-full {{ $maxWidth }} bg-white dark:bg-[#202020] rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-2xl overflow-hidden text-left">
+    <div class="hs-overlay-open:opacity-100 hs-overlay-open:scale-100 opacity-0 scale-95 transition-all duration-200 w-full {{ $maxWidth }} bg-white dark:bg-[#202020] rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-2xl {{ $scrollable ? 'max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto' : 'overflow-hidden' }} text-left">
         <!-- 头部 -->
         <div class="px-6 py-5 border-b border-stone-200/60 dark:border-stone-800/80 flex items-start justify-between gap-4">
             <div class="flex items-center gap-3">

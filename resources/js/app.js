@@ -58,13 +58,26 @@ document.addEventListener('showToast', (event) => {
     }
 });
 
-document.addEventListener('taxonomySaved', async (event) => {
-    const overlay = document.getElementById(event.detail.overlay);
-    if (overlay) {
-        await window.HSOverlay?.getInstance(overlay, true)?.element.close();
+for (const [saved, refresh] of [['taxonomySaved', 'taxonomyRefresh'], ['navigationSaved', 'navigationRefresh']]) {
+    document.addEventListener(saved, async (event) => {
+        const id = event.detail.overlay;
+        const overlay = id && document.getElementById(id);
+        if (overlay) {
+            await window.HSOverlay?.getInstance(overlay, true)?.element.close();
+        }
+
+        document.body.dispatchEvent(new CustomEvent(refresh, { bubbles: true }));
+    });
+}
+
+document.addEventListener('change', (event) => {
+    if (!event.target.matches('[data-navigation-form] input[name="kind"]')) {
+        return;
     }
 
-    document.body.dispatchEvent(new CustomEvent('taxonomyRefresh', { bubbles: true }));
+    for (const field of event.target.form.querySelectorAll('[data-navigation-target]')) {
+        field.hidden = field.dataset.navigationTarget !== event.target.value;
+    }
 });
 
 document.addEventListener('htmx:afterRequest', (event) => {

@@ -45,6 +45,7 @@ class CmsServiceProvider extends ServiceProvider
     {
         // 注册授权策略
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::define('cms.site.manage', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define(
             'cms.taxonomy.manage',
             static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.taxonomy.manage'),
@@ -94,6 +95,20 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.taxonomy.*',
                 'icon' => 'bi-tags',
                 'permission' => 'cms.posts.view',
+            ]);
+            $navRegistry->registerItem('cms', [
+                'title' => '站点设置',
+                'route' => 'admin.cms.settings.edit',
+                'active' => 'admin.cms.settings.*',
+                'icon' => 'bi-gear',
+                'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.site.manage'),
+            ]);
+            $navRegistry->registerItem('cms', [
+                'title' => '导航管理',
+                'route' => 'admin.cms.navigation.index',
+                'active' => 'admin.cms.navigation.*',
+                'icon' => 'bi-list-ul',
+                'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.site.manage'),
             ]);
         }
 

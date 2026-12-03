@@ -1,6 +1,8 @@
 <?php
 
+use AdminFlow\CMS\Http\Controllers\NavigationController;
 use AdminFlow\CMS\Http\Controllers\PostController;
+use AdminFlow\CMS\Http\Controllers\SiteSettingsController;
 use AdminFlow\CMS\Http\Controllers\TaxonomyController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +23,24 @@ Route::prefix('admin/cms')
                 Route::patch('/{termId}', [TaxonomyController::class, 'save'])->whereNumber('termId')->name('update');
                 Route::delete('/{termId}', [TaxonomyController::class, 'destroy'])
                     ->whereNumber('termId')
+                    ->name('destroy');
+            });
+
+        Route::get('settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
+        Route::patch('settings', [SiteSettingsController::class, 'update'])->name('settings.update');
+
+        Route::prefix('navigation')
+            ->name('navigation.')
+            ->group(static function (): void {
+                Route::get('/', [NavigationController::class, 'index'])->name('index');
+                Route::post('/', [NavigationController::class, 'save'])->name('store');
+                Route::patch('/{item}', [NavigationController::class, 'save'])->whereNumber('item')->name('update');
+                Route::patch('/{item}/move', [NavigationController::class, 'move'])->whereNumber('item')->name('move');
+                Route::patch('/{item}/status', [NavigationController::class, 'status'])
+                    ->whereNumber('item')
+                    ->name('status');
+                Route::delete('/{item}', [NavigationController::class, 'destroy'])
+                    ->whereNumber('item')
                     ->name('destroy');
             });
 
