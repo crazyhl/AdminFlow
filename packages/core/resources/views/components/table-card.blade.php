@@ -8,7 +8,7 @@
     </div>
 
     @if(isset($footer))
-        <div class="border-t border-stone-200/60 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/20">
+        <div class="admin-table-footer">
             {{ $footer }}
         </div>
     @endif

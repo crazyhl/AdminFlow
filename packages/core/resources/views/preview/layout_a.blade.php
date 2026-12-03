@@ -111,8 +111,8 @@
         <!-- 方案 A 饱满表格卡片 (min-h-[460px] 弹性撑起 + 底部锚定条) -->
         <div class="bg-white dark:bg-[#202020] rounded-xl border border-stone-200/70 dark:border-stone-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[460px] flex flex-col justify-between overflow-hidden transition-colors duration-150">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-stone-700 dark:text-stone-300 divide-y divide-stone-100 dark:divide-stone-800">
-                    <thead class="bg-stone-50/60 dark:bg-stone-900/40 text-[11px] font-medium text-stone-400 dark:text-stone-500 uppercase tracking-wider">
+                <table class="admin-table">
+                    <thead>
                         <tr>
                             <th scope="col" class="py-3.5 px-6">成员基本信息</th>
                             <th scope="col" class="py-3.5 px-6">角色权限</th>
@@ -122,9 +122,9 @@
                             <th scope="col" class="py-3.5 px-6 text-right">管理操作</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-stone-100 dark:divide-stone-800/80">
+                    <tbody>
                         @foreach($users as $user)
-                            <tr class="hover:bg-stone-50/40 dark:hover:bg-stone-800/30 transition-colors">
+                            <tr>
                                 <!-- 成员信息 -->
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <div class="flex items-center gap-3.5">
@@ -208,8 +208,8 @@
             </div>
 
             <!-- 卡片底部饱满锚定栏 (即使只有 1 条数据，卡片也不会突兀坍缩) -->
-            <div class="p-4 px-6 border-t border-stone-200/60 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-3 text-stone-400 dark:text-stone-500 font-mono text-[11px]">
+            <div class="p-4 px-6 admin-table-footer flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-3 font-mono text-[11px]">
                     <span>显示 1 至 {{ $users->count() }} 项 · 共 {{ $users->total() }} 名系统成员</span>
                     <span class="text-stone-300 dark:text-stone-700">|</span>
                     <span class="text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
@@ -217,7 +217,7 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-stone-400">单页上限 15 条 · 自动分页</span>
+                    <span class="text-[11px]">单页上限 15 条 · 自动分页</span>
                 </div>
             </div>
         </div>

@@ -20,6 +20,7 @@ final class SiteManagementTest extends TestCase
         $this->get(route('admin.cms.settings.edit'))->assertForbidden();
         $this->patch(route('admin.cms.settings.update'), ['site_name' => '不可写入'])->assertForbidden();
         $this->get(route('admin.cms.navigation.index'))->assertForbidden();
+        $this->get(route('admin.cms.navigation.create'))->assertForbidden();
         $this->post(route('admin.cms.navigation.store'), [])->assertForbidden();
 
         $this->actingAs($this->user(Role::SUPER_ADMIN), 'admin');
@@ -70,7 +71,14 @@ final class SiteManagementTest extends TestCase
             'label' => '外部',
             'kind' => 'external',
             'external_url' => 'ftp://example.org/docs',
-        ])->assertSessionHasErrors('external_url');
+        ])->assertRedirect(route('admin.cms.navigation.create'))->assertSessionHasErrors('external_url');
+        $this
+            ->get(route('admin.cms.navigation.create'))
+            ->assertOk()
+            ->assertSee('value="外部"', false)
+            ->assertSee('value="ftp://example.org/docs"', false)
+            ->assertSee('请输入有效的 HTTP 或 HTTPS 地址。')
+            ->assertDontSee('hx-post=', false);
         $this->post(route('admin.cms.navigation.store'), [
             'label' => '文档',
             'kind' => 'external',
@@ -82,13 +90,45 @@ final class SiteManagementTest extends TestCase
         $docs = NavigationItem::query()->where('label', '文档')->sole();
         $this->assertNull($docs->post_id);
         $this->patch(route('admin.cms.navigation.move', $docs), ['direction' => 'up'])->assertRedirect();
-        $this->get(route('admin.cms.navigation.index'))->assertOk()->assertSeeInOrder(['文档', '关于']);
+        $this
+            ->get(route('admin.cms.navigation.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['文档', '关于'])
+            ->assertSee('hx-sync="#navigation-form-container:replace"', false)
+            ->assertDontSee('data-navigation-form', false);
+        $this
+            ->withHeader('HX-Request', 'true')
+            ->get(route('admin.cms.navigation.create'))
+            ->assertOk()
+            ->assertSee('navigation-fields-new')
+            ->assertSee('data-modal-title="新建导航项"', false)
+            ->assertSee('hx-post=', false)
+            ->assertDontSee('<html', false);
+        $this
+            ->withHeader('HX-Request', 'true')
+            ->get(route('admin.cms.navigation.edit', $page))
+            ->assertOk()
+            ->assertSee('navigation-fields-' . $page->id)
+            ->assertSee('data-modal-title="编辑导航项"', false)
+            ->assertDontSee('<html', false);
+        $this->withoutHeader('HX-Request')->patch(route('admin.cms.navigation.update', $page), [
+            'label' => '修改失败的导航',
+            'kind' => 'external',
+            'external_url' => 'ftp://invalid.test',
+        ])->assertRedirect(route('admin.cms.navigation.edit', $page))->assertSessionHasErrors('external_url');
+        $this
+            ->get(route('admin.cms.navigation.edit', $page))
+            ->assertOk()
+            ->assertSee('value="修改失败的导航"', false)
+            ->assertSee('value="ftp://invalid.test"', false)
+            ->assertSee('请输入有效的 HTTP 或 HTTPS 地址。');
         $this->assertTrue($docs->fresh()->position < $page->fresh()->position);
 
-        $this->patch(route('admin.cms.navigation.status', $page), ['is_enabled' => false])->assertRedirect();
-        $this->assertFalse($page->fresh()->is_enabled);
+        // 已启用导航项所关联的文章被删除时，必须同步停用该导航项
+        $this->assertTrue($page->fresh()->is_enabled);
         $post->delete();
         $this->assertNull($page->fresh()->post_id);
+        $this->assertFalse($page->fresh()->is_enabled);
         $this->patch(route('admin.cms.navigation.status', $page), ['is_enabled' => true])->assertRedirect();
         $this->assertFalse($page->fresh()->is_enabled);
         $this

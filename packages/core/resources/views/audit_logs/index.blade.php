@@ -80,8 +80,8 @@
         <!-- 审计日志数据表格 -->
         <div class="bg-white dark:bg-[#202020] rounded-xl border border-stone-200/70 dark:border-stone-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors duration-150">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-stone-700 dark:text-stone-300 divide-y divide-stone-100 dark:divide-stone-800">
-                    <thead class="bg-stone-50/60 dark:bg-stone-900/40 text-[11px] font-medium text-stone-400 dark:text-stone-500 uppercase tracking-wider">
+                <table class="admin-table">
+                    <thead>
                         <tr>
                             <th scope="col" class="py-3 px-4">触发时间</th>
                             <th scope="col" class="py-3 px-4">业务模块</th>
@@ -91,9 +91,9 @@
                             <th scope="col" class="py-3 px-4 text-right">审计明细</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-stone-100 dark:divide-stone-800/80">
+                    <tbody>
                         @forelse($logs as $log)
-                            <tr class="hover:bg-stone-50/40 dark:hover:bg-stone-800/30 transition-colors">
+                            <tr>
                                 <!-- 触发时间 -->
                                 <td class="py-3.5 px-4 whitespace-nowrap">
                                     <div class="font-mono text-stone-800 dark:text-stone-200 text-xs">
@@ -226,16 +226,16 @@
             </div>
 
             <!-- 分页与容量控制栏 (支持翻页与 5/10/15/20/50 条每页切换) -->
-            <div class="p-4 px-6 border-t border-stone-200/60 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="p-4 px-6 admin-table-footer flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                 <!-- 左侧统计 -->
-                <div class="flex items-center gap-3 text-stone-400 dark:text-stone-500 font-mono text-[11px]">
+                <div class="flex items-center gap-3 font-mono text-[11px]">
                     <span>显示 {{ $logs->firstItem() ?? 0 }} 至 {{ $logs->lastItem() ?? 0 }} 条 · 共 {{ $logs->total() }} 条记录</span>
                     <span class="text-stone-300 dark:text-stone-700">|</span>
                     <span>第 {{ $logs->currentPage() }} / {{ $logs->lastPage() }} 页</span>
                 </div>
 
                 <!-- 中间容量选择器 -->
-                <div class="flex items-center gap-2 text-[11px] font-mono text-stone-400">
+                <div class="flex items-center gap-2 text-[11px] font-mono">
                     <span>每页显示:</span>
                     <div class="inline-flex items-center p-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                         @foreach([10, 15, 20, 50] as $size)

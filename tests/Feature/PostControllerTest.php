@@ -884,6 +884,14 @@ class PostControllerTest extends TestCase
         $this->assertStringContainsString('搜索参数格式不正确', (string) $htmxResponse->getContent());
         $this->assertSame(1, substr_count((string) $htmxResponse->getContent(), 'id="posts-table-card"'));
 
+        $invalidTaxonomyFilter = $this
+            ->actingAs($this->viewer, 'admin')
+            ->withHeader('HX-Request', 'true')
+            ->get(route('admin.cms.posts.index', ['category_id' => 'invalid', 'tag_id' => '0']));
+        $invalidTaxonomyFilter->assertUnprocessable();
+        $this->assertStringContainsString('选择的分类不合法', (string) $invalidTaxonomyFilter->getContent());
+        $this->assertStringContainsString('选择的标签不合法', (string) $invalidTaxonomyFilter->getContent());
+
         // 3. 服务层直接调用非法类型与状态时防御性降级，不抛出异常
         $postService = app(\AdminFlow\CMS\Services\PostService::class);
         $paginator = $postService->paginate([

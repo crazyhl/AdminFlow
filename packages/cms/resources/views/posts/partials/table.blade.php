@@ -5,9 +5,8 @@
 
     <!-- 内容数据表格 -->
     <x-admin::table-card>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-stone-100/60 dark:bg-stone-800/40 border-b border-stone-200/70 dark:border-stone-800 text-stone-500 dark:text-stone-400">
+        <table class="admin-table">
+                <thead>
                     <tr>
                         <th class="py-3 px-4 font-medium">标题与固定链接</th>
                         <th class="py-3 px-4 font-medium">类型</th>
@@ -18,9 +17,9 @@
                         <th class="py-3 px-4 font-medium text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-stone-200/60 dark:divide-stone-800">
+                <tbody>
                     @forelse($posts as $post)
-                        <tr class="hover:bg-stone-50/50 dark:hover:bg-stone-800/20 transition-colors">
+                        <tr>
                             <td class="py-3.5 px-4">
                                 <div class="flex items-center gap-2">
                                     @if($post->is_pinned)
@@ -117,13 +116,14 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
 
         <!-- 分页条 (仅对分页链接启用 hx-boost，防止表格内编辑与跳转链接被意外劫持替换) -->
         @if($posts->hasPages())
-            <div class="px-4 py-3 border-t border-stone-200/60 dark:border-stone-800" hx-boost="true" hx-target="#posts-table-card" hx-swap="outerHTML">
-                {{ $posts->appends($filters)->links() }}
-            </div>
+            <x-slot:footer>
+                <div class="px-4 py-3" hx-boost="true" hx-target="#posts-table-card" hx-swap="outerHTML">
+                    {{ $posts->appends($filters)->links() }}
+                </div>
+            </x-slot:footer>
         @endif
     </x-admin::table-card>
 

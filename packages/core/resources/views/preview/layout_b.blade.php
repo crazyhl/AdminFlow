@@ -97,8 +97,8 @@
             <!-- 数据表格卡片 -->
             <div class="bg-white dark:bg-[#202020] rounded-xl border border-stone-200/70 dark:border-stone-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors duration-150">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs text-stone-700 dark:text-stone-300 divide-y divide-stone-100 dark:divide-stone-800">
-                        <thead class="bg-stone-50/60 dark:bg-stone-900/40 text-[11px] font-medium text-stone-400 dark:text-stone-500 uppercase tracking-wider">
+                    <table class="admin-table">
+                        <thead>
                             <tr>
                                 <th scope="col" class="py-3 px-4">成员信息</th>
                                 <th scope="col" class="py-3 px-4">角色分配</th>
@@ -107,9 +107,9 @@
                                 <th scope="col" class="py-3 px-4 text-right">操作</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-stone-100 dark:divide-stone-800/80">
+                        <tbody>
                             @foreach($users as $user)
-                                <tr class="hover:bg-stone-50/40 dark:hover:bg-stone-800/30 transition-colors">
+                                <tr>
                                     <td class="py-3.5 px-4 whitespace-nowrap">
                                         <div class="flex items-center gap-3">
                                             <div class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center font-bold text-xs shrink-0 border border-stone-200/60 dark:border-stone-700">
@@ -177,7 +177,7 @@
                     </table>
                 </div>
 
-                <div class="p-3.5 px-4 border-t border-stone-200/60 dark:border-stone-800 flex items-center justify-between text-xs text-stone-400 font-mono text-[11px]">
+                <div class="p-3.5 px-4 admin-table-footer flex items-center justify-between font-mono text-[11px]">
                     <span>共 {{ $users->total() }} 名成员</span>
                     <span>状态正常</span>
                 </div>

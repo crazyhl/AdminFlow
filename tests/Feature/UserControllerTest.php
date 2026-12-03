@@ -545,7 +545,7 @@ class UserControllerTest extends TestCase
         $response->assertViewIs('adminflow-core::users.partials.create-form');
         $content = (string) $response->getContent();
         $this->assertStringNotContainsString('value="1" checked', $content);
-        $this->assertSame('0', session('_old_input.is_active'));
+        $this->assertNull(session('_old_input.is_active'));
     }
 
     /**
@@ -566,6 +566,7 @@ class UserControllerTest extends TestCase
 
         $response->assertUnprocessable();
         $response->assertViewIs('adminflow-core::users.partials.create-form');
-        $this->assertSame('0', session('_old_input.is_active'));
+        $this->assertStringNotContainsString('value="1" checked', (string) $response->getContent());
+        $this->assertNull(session('_old_input.is_active'));
     }
 }

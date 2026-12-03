@@ -114,6 +114,63 @@ final class TaxonomyTest extends TestCase
         $this->assertSame([], $post->tags()->get()->modelKeys());
     }
 
+    public function test_htmx_validation_does_not_leak_old_input_and_preserves_empty_fields_and_pagination(): void
+    {
+        $editor = $this->user(Role::EDITOR);
+        $this->actingAs($editor, 'admin');
+        $term = $this->term('category', 'original-slug');
+        $post = Post::query()->create([
+            'user_id' => $editor->id,
+            'title' => '文章标题',
+            'slug' => 'post-real-slug',
+            'type' => 'post',
+            'status' => 'draft',
+            'body_markdown' => '正文',
+        ]);
+
+        // 1. HTMX 422 清空 slug 不得回退旧值，且 _old_input 不得污染后续文章编辑页
+        $this
+            ->withHeader('HX-Request', 'true')
+            ->patch(route('admin.cms.taxonomy.update', ['category', $term->id]), [
+                'name' => '已修改名称',
+                'slug' => '',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('请输入标识')
+            ->assertDontSee('value="original-slug"', false);
+
+        $this->withHeader('HX-Request', 'true')->post(route('admin.cms.taxonomy.store', 'category'), [
+            'name' => '非法分类',
+            'slug' => 'INVALID_SLUG',
+        ])->assertUnprocessable();
+
+        $this
+            ->get(route('admin.cms.posts.edit', $post))
+            ->assertOk()
+            ->assertSee('value="post-real-slug"', false)
+            ->assertDontSee('INVALID_SLUG');
+
+        // 2. 分页列表第 2 页刷新保留 page=2，越界时自动回退第 1 页并设置 HX-Replace-Url
+        for ($i = 1; $i <= 15; $i++) {
+            $this->term('category', 'term-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT));
+        }
+
+        $this
+            ->withHeader('HX-Request', 'true')
+            ->get(route('admin.cms.taxonomy.index', ['kind' => 'category', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('page=2', false);
+
+        $lastTerm = TaxonomyTerm::query()->where('kind', 'category')->orderByDesc('name')->firstOrFail();
+        $lastTerm->delete();
+
+        $this
+            ->withHeader('HX-Request', 'true')
+            ->get(route('admin.cms.taxonomy.index', ['kind' => 'category', 'page' => 2]))
+            ->assertOk()
+            ->assertHeader('HX-Replace-Url', route('admin.cms.taxonomy.index', ['kind' => 'category']));
+    }
+
     private function user(Role $role): User
     {
         return User::query()->create([

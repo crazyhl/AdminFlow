@@ -71,7 +71,7 @@ final class HtmxResponse
     }
 
     /**
-     * 安全过滤并回显表单标量输入，防止非法类型（如数组）存入旧输入导致 Blade htmlspecialchars 抛出 TypeError
+     * 安全过滤并回显表单标量输入（写入跨请求 Flash，适用于传统重定向校验失败）
      *
      * @param array<int, string> $allowedFields
      */
@@ -79,6 +79,58 @@ final class HtmxResponse
         Request $request,
         array $allowedFields = ['name', 'email', 'role', 'is_active'],
     ): void {
+        $request->session()->flash('_old_input', self::extractSafeInput($request, $allowedFields));
+    }
+
+    /**
+     * 生成 HTMX 表单校验失败响应（返回 HTTP 422 状态码、仅限当前请求安全回显标量输入并呈现局部错误）
+     *
+     * @param array<string, mixed> $data
+     * @param array<int, string> $allowedFields
+     */
+    public static function validation(
+        string $view,
+        array $data,
+        ValidationException $e,
+        Request $request,
+        array $allowedFields = ['name', 'email', 'role', 'is_active'],
+    ): Response {
+        $request->session()->now('_old_input', self::extractSafeInput($request, $allowedFields));
+        $errorBag = new ViewErrorBag()->put('default', $e->validator->errors());
+        $data['errors'] = $errorBag;
+
+        return response()->view($view, $data, 422);
+    }
+
+    /**
+     * 生成 HTMX 业务逻辑拦截响应（返回 HTTP 422 状态码、仅限当前请求安全回显标量输入并指定字段错误提示）
+     *
+     * @param array<string, mixed> $data
+     * @param array<int, string> $allowedFields
+     */
+    public static function error(
+        string $view,
+        array $data,
+        string $field,
+        string $message,
+        Request $request,
+        array $allowedFields = ['name', 'email', 'role', 'is_active'],
+    ): Response {
+        $request->session()->now('_old_input', self::extractSafeInput($request, $allowedFields));
+        $errorBag = new ViewErrorBag()->put('default', new MessageBag([$field => [$message]]));
+        $data['errors'] = $errorBag;
+
+        return response()->view($view, $data, 422);
+    }
+
+    /**
+     * 安全提取表单标量输入，防止非法类型（如数组）导致 Blade htmlspecialchars 抛出 TypeError
+     *
+     * @param array<int, string> $allowedFields
+     * @return array<string, string>
+     */
+    private static function extractSafeInput(Request $request, array $allowedFields): array
+    {
         $safeInput = [];
         foreach ($allowedFields as $field) {
             if (!$request->has($field)) {
@@ -99,47 +151,6 @@ final class HtmxResponse
             }
         }
 
-        $request->session()->flash('_old_input', $safeInput);
-    }
-
-    /**
-     * 生成 HTMX 表单校验失败响应（返回 HTTP 422 状态码、安全回显标量输入并呈现局部错误）
-     *
-     * @param array<string, mixed> $data
-     * @param array<int, string> $allowedFields
-     */
-    public static function validation(
-        string $view,
-        array $data,
-        ValidationException $e,
-        Request $request,
-        array $allowedFields = ['name', 'email', 'role', 'is_active'],
-    ): Response {
-        self::flashSafeInput($request, $allowedFields);
-        $errorBag = new ViewErrorBag()->put('default', $e->validator->errors());
-        $data['errors'] = $errorBag;
-
-        return response()->view($view, $data, 422);
-    }
-
-    /**
-     * 生成 HTMX 业务逻辑拦截响应（返回 HTTP 422 状态码、安全回显标量输入并指定字段错误提示）
-     *
-     * @param array<string, mixed> $data
-     * @param array<int, string> $allowedFields
-     */
-    public static function error(
-        string $view,
-        array $data,
-        string $field,
-        string $message,
-        Request $request,
-        array $allowedFields = ['name', 'email', 'role', 'is_active'],
-    ): Response {
-        self::flashSafeInput($request, $allowedFields);
-        $errorBag = new ViewErrorBag()->put('default', new MessageBag([$field => [$message]]));
-        $data['errors'] = $errorBag;
-
-        return response()->view($view, $data, 422);
+        return $safeInput;
     }
 }

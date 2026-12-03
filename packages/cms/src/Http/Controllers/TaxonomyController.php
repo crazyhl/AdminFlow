@@ -19,14 +19,14 @@ use Illuminate\View\View;
 
 final class TaxonomyController extends Controller
 {
-    public function index(Request $request, string $kind): View
+    public function index(Request $request, string $kind): View|Response
     {
         Gate::authorize('viewAny', Post::class);
 
         $input = $request->query('search');
         $search = is_string($input) ? trim(mb_substr($input, 0, 100)) : '';
         $relation = $kind === TaxonomyTerm::CATEGORY ? 'categorizedPosts' : 'taggedPosts';
-        $terms = TaxonomyTerm::query()
+        $baseQuery = TaxonomyTerm::query()
             ->where('kind', $kind)
             ->withCount($relation . ' as posts_count')
             ->when($search !== '', static fn($query) => $query->where(static fn($filter) => $filter->where(
@@ -35,21 +35,40 @@ final class TaxonomyController extends Controller
                 "%{$search}%",
             )->orWhere('slug', 'like', "%{$search}%")))
             ->orderBy('name')
-            ->orderBy('id')
-            ->paginate(15)
-            ->appends(['search' => $search]);
+            ->orderBy('id');
 
-        $view = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request')
-            ? 'adminflow-cms::taxonomy.panel'
-            : 'adminflow-cms::taxonomy.index';
+        $appends = $search !== '' ? ['search' => $search] : [];
+        $terms = (clone $baseQuery)->paginate(15)->appends($appends);
+        $pageAdjusted = false;
+        if ($terms->currentPage() > $terms->lastPage()) {
+            $terms = $baseQuery->paginate(15, page: $terms->lastPage())->appends($appends);
+            $pageAdjusted = true;
+        }
 
-        return view($view, [
+        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $view = $isPartial ? 'adminflow-cms::taxonomy.panel' : 'adminflow-cms::taxonomy.index';
+        $data = [
             'terms' => $terms,
             'kind' => $kind,
             'label' => $this->label($kind),
             'search' => $search,
             'newTerm' => new TaxonomyTerm(['kind' => $kind]),
-        ]);
+        ];
+
+        if ($isPartial && $pageAdjusted) {
+            $params = array_filter(
+                [
+                    'kind' => $kind,
+                    'search' => $search !== '' ? $search : null,
+                    'page' => $terms->currentPage() > 1 ? $terms->currentPage() : null,
+                ],
+                static fn($value): bool => $value !== null,
+            );
+
+            return response()->view($view, $data)->header('HX-Replace-Url', route('admin.cms.taxonomy.index', $params));
+        }
+
+        return view($view, $data);
     }
 
     public function save(Request $request, string $kind, ?string $termId = null): Response|RedirectResponse

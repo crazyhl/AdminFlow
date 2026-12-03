@@ -19,6 +19,7 @@ document.addEventListener('htmx:configRequest', (event) => {
 });
 
 const initialModalForms = new WeakMap();
+const activeDynamicModalRequests = new WeakMap();
 
 function rememberModalForms() {
     for (const modal of document.querySelectorAll('[data-reset-modal-form]')) {
@@ -33,14 +34,99 @@ function rememberModalForms() {
     }
 }
 
+function clearDynamicModalBody(dynamicBody) {
+    const pendingXhr = activeDynamicModalRequests.get(dynamicBody);
+    if (pendingXhr) {
+        activeDynamicModalRequests.delete(dynamicBody);
+        pendingXhr.abort();
+    }
+
+    const form = dynamicBody.querySelector('form');
+    if (form) {
+        htmx.trigger(form, 'htmx:abort');
+    }
+
+    dynamicBody.querySelectorAll('[data-hs-select]').forEach((select) => {
+        window.HSSelect?.getInstance(select)?.destroy();
+    });
+    dynamicBody.innerHTML = '';
+    if (dynamicBody.parentElement) {
+        dynamicBody.parentElement.scrollTop = 0;
+    }
+}
+
 // Capture server-rendered forms before Preline adds controls or HTMX renders errors.
 rememberModalForms();
-document.addEventListener('htmx:afterSwap', () => {
+document.addEventListener('htmx:afterSwap', (event) => {
+    const target = event.detail?.target;
+    if (target instanceof Element && target.matches('[data-clear-modal-body]')) {
+        const modal = target.closest('.hs-overlay');
+        const loadedTitle = target.querySelector('[data-modal-title]')?.getAttribute('data-modal-title');
+        const titleEl = modal?.querySelector('[data-modal-title-target]');
+        if (titleEl && loadedTitle) {
+            titleEl.textContent = loadedTitle;
+        }
+    }
+
     rememberModalForms();
     window.HSStaticMethods?.autoInit();
 });
 
+document.addEventListener('click', (event) => {
+    const overlayLink = event.target instanceof Element ? event.target.closest('a[data-hs-overlay]') : null;
+    if (overlayLink && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
+        event.stopPropagation();
+        return;
+    }
+
+    const trigger = event.target instanceof Element ? event.target.closest('[data-hs-overlay][data-modal-title]') : null;
+    if (!trigger) {
+        return;
+    }
+
+    const selector = trigger.getAttribute('data-hs-overlay');
+    const modal = selector ? document.querySelector(selector) : null;
+    const titleEl = modal?.querySelector('[data-modal-title-target]');
+    if (titleEl && trigger.dataset.modalTitle) {
+        titleEl.textContent = trigger.dataset.modalTitle;
+    }
+    const dynamicBody = modal?.querySelector('[data-clear-modal-body]');
+    if (dynamicBody) {
+        clearDynamicModalBody(dynamicBody);
+    }
+}, true);
+
+document.addEventListener('htmx:beforeRequest', (event) => {
+    const target = event.detail?.target;
+    if (!(target instanceof Element) || !target.matches('[data-clear-modal-body]')) {
+        return;
+    }
+
+    const prevXhr = activeDynamicModalRequests.get(target);
+    if (prevXhr && prevXhr !== event.detail.xhr) {
+        prevXhr.abort();
+    }
+    activeDynamicModalRequests.set(target, event.detail.xhr);
+});
+
+document.addEventListener('htmx:afterRequest', (event) => {
+    const target = event.detail?.target;
+    if (target instanceof Element && activeDynamicModalRequests.get(target) === event.detail.xhr) {
+        activeDynamicModalRequests.delete(target);
+    }
+});
+
 document.addEventListener('close.hs.overlay', (event) => {
+    if (event.target instanceof Element && event.target.getAttribute('aria-overlay') === 'true') {
+        return;
+    }
+
+    const dynamicBody = event.target instanceof Element ? event.target.querySelector('[data-clear-modal-body]') : null;
+    if (dynamicBody) {
+        clearDynamicModalBody(dynamicBody);
+        return;
+    }
+
     const initial = initialModalForms.get(event.target);
     if (!initial) {
         return;
@@ -58,8 +144,19 @@ document.addEventListener('close.hs.overlay', (event) => {
     window.HSStaticMethods?.autoInit();
 });
 
-// 3. 允许 HTTP 422 校验失败与 HTTP 409 并发冲突响应正常执行 DOM Swap (保持表单打开且呈现局部错误或冲突卡片)
+// 3. 允许 HTTP 422 校验失败与 HTTP 409 并发冲突响应正常执行 DOM Swap，并拦截迟到或已关闭动态弹窗的陈旧响应
 document.addEventListener('htmx:beforeSwap', (event) => {
+    const target = event.detail?.target;
+    if (target instanceof Element && target.matches('[data-clear-modal-body]')) {
+        const modal = target.closest('.hs-overlay');
+        const isStale = activeDynamicModalRequests.get(target) !== event.detail.xhr;
+        const isClosed = modal instanceof Element && modal.getAttribute('aria-overlay') !== 'true';
+        if (isStale || isClosed) {
+            event.detail.shouldSwap = false;
+            return;
+        }
+    }
+
     const status = event.detail.xhr.status;
     if (status === 422 || status === 409) {
         event.detail.shouldSwap = true;

@@ -31,9 +31,20 @@ final class NavigationController extends Controller
             : 'adminflow-cms::site.navigation';
 
         return view($view, [
-            'newItem' => new NavigationItem(),
             'items' => NavigationItem::query()->with('post')->orderBy('position')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function form(Request $request, ?NavigationItem $item = null): View
+    {
+        Gate::authorize('cms.site.manage');
+        $item ??= new NavigationItem();
+        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+
+        return view($isPartial ? 'adminflow-cms::site.navigation-form' : 'adminflow-cms::site.navigation-form-page', [
+            'item' => $item,
             'options' => $this->contentOptions(),
+            'standalone' => !$isPartial,
         ]);
     }
 
@@ -41,7 +52,6 @@ final class NavigationController extends Controller
     {
         Gate::authorize('cms.site.manage');
         $item ??= new NavigationItem();
-        $formKey = $item->id ?? 'new';
 
         try {
             $fields = $request->validate(
@@ -93,7 +103,7 @@ final class NavigationController extends Controller
             return $this->formError($request, $item, $exception);
         }
 
-        return $this->saved($request, '导航项已保存', 'navigation-form-' . $formKey);
+        return $this->saved($request, '导航项已保存', 'navigation-form-modal');
     }
 
     public function move(Request $request, NavigationItem $item): Response|RedirectResponse
@@ -161,7 +171,10 @@ final class NavigationController extends Controller
         HtmxResponse::flashSafeInput($request, $fields);
 
         return redirect()
-            ->route('admin.cms.navigation.index')
+            ->route(
+                $item->exists ? 'admin.cms.navigation.edit' : 'admin.cms.navigation.create',
+                $item->exists ? [$item] : [],
+            )
             ->withErrors($exception->errors())
             ->with('navigation_form', $item->id ?? 'new');
     }

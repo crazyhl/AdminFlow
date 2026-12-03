@@ -8,6 +8,7 @@
 AGENTS.md
 /plans/
 .agents/
+.workbuddy/
 
 # Laravel 应用（宿主工程建立后生效）
 /vendor/

@@ -50,6 +50,12 @@ final class PostController extends Controller
                 'search.string' => '搜索参数格式不正确，必须为纯文本',
                 'status.Illuminate\Validation\Rules\Enum' => '选择的状态不合法',
                 'type.Illuminate\Validation\Rules\Enum' => '选择的类型不合法',
+                'category_id.integer' => '选择的分类不合法',
+                'category_id.min' => '选择的分类不合法',
+                'category_id.max' => '选择的分类不合法',
+                'tag_id.integer' => '选择的标签不合法',
+                'tag_id.min' => '选择的标签不合法',
+                'tag_id.max' => '选择的标签不合法',
             ],
         );
 
@@ -61,7 +67,13 @@ final class PostController extends Controller
                 $posts = $this->postService->paginate([], perPage: 15);
                 $statuses = PostStatus::cases();
                 $types = PostType::cases();
-                $filters = ['search' => null, 'status' => null, 'type' => null];
+                $filters = [
+                    'search' => null,
+                    'status' => null,
+                    'type' => null,
+                    'category_id' => null,
+                    'tag_id' => null,
+                ];
 
                 $content = view('adminflow-cms::posts.partials.table', compact(
                     'posts',

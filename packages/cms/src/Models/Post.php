@@ -83,6 +83,21 @@ class Post extends Model
     }
 
     /**
+     * 模型事件钩子：删除内容时同步停用引用该内容的导航项，避免残留无目标的已启用导航
+     */
+    protected static function booted(): void
+    {
+        static::deleting(static function (self $post): void {
+            NavigationItem::query()
+                ->where('post_id', $post->id)
+                ->update([
+                    'post_id' => null,
+                    'is_enabled' => false,
+                ]);
+        });
+    }
+
+    /**
      * 内容作者关联
      *
      * @return BelongsTo<User, $this>

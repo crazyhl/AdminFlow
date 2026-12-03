@@ -33,6 +33,8 @@ Route::prefix('admin/cms')
             ->name('navigation.')
             ->group(static function (): void {
                 Route::get('/', [NavigationController::class, 'index'])->name('index');
+                Route::get('/create', [NavigationController::class, 'form'])->name('create');
+                Route::get('/{item}/edit', [NavigationController::class, 'form'])->whereNumber('item')->name('edit');
                 Route::post('/', [NavigationController::class, 'save'])->name('store');
                 Route::patch('/{item}', [NavigationController::class, 'save'])->whereNumber('item')->name('update');
                 Route::patch('/{item}/move', [NavigationController::class, 'move'])->whereNumber('item')->name('move');

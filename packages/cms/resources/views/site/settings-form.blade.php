@@ -10,15 +10,15 @@
             '默认 SEO' => ['seo_title' => ['默认 SEO 标题', 120, false], 'seo_description' => ['默认 SEO 描述', 250, true]],
         ] as $section => $fields)
             <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 p-5 border-b border-stone-200 dark:border-stone-800">
-                <h2 class="text-sm font-semibold">{{ $section }}</h2>
+                <h2 class="text-xs font-semibold">{{ $section }}</h2>
                 <div class="space-y-4">
                     @foreach($fields as $field => [$label, $max, $multiline])
                         @php
                             $value = $errors->any() ? old($field, '') : $settings->{$field};
-                            $style = 'w-full min-h-11 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#191919] px-3 py-2 text-sm';
+                            $style = 'w-full min-h-11 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#191919] px-3 py-2 text-xs';
                         @endphp
                         <div>
-                            <label for="{{ $field }}" class="block text-sm font-medium mb-1">{{ $label }}</label>
+                            <label for="{{ $field }}" class="block text-xs font-medium mb-1">{{ $label }}</label>
                             @if($multiline)
                                 <textarea id="{{ $field }}" name="{{ $field }}" maxlength="{{ $max }}" rows="2" class="{{ $style }}">{{ $value }}</textarea>
                             @else
@@ -33,7 +33,7 @@
             </div>
         @endforeach
         <div class="flex justify-end bg-stone-50 dark:bg-stone-900/40 px-5 py-3">
-            <button type="submit" class="min-h-11 px-4 rounded-lg bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-sm font-medium">保存设置</button>
+            <button type="submit" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 text-stone-100 dark:text-stone-900 text-xs font-medium hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors shadow-xs">保存设置</button>
         </div>
     </form>
 </section>
