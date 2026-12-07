@@ -89,11 +89,16 @@ class AdminDashboardTest extends TestCase
             'is_active' => true,
         ]);
 
+        config(['adminflow.version' => '6.5.4', 'adminflow.core_version' => '9.8.7']);
         $response = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'));
         $response->assertOk();
-        // 验证由 CMS 动态注册的菜单成功渲染在侧栏中，且包含真实的 CMS 写作路由
-        $response->assertSee('创作工坊 (CMS 插件)');
-        $response->assertSee('Markdown 文章写作');
+        $response->assertSee('Core v9.8.7');
+        $response->assertDontSee('v6.5.4');
+        $response->assertSeeInOrder([
+            '创作工坊 (CMS 插件)',
+            'v' . config('adminflow-cms.version'),
+            'Markdown 文章写作',
+        ]);
         $response->assertSee(route('admin.cms.posts.index'));
     }
 

@@ -10,7 +10,7 @@
                 <span class="text-xs font-semibold tracking-tight text-stone-900 dark:text-stone-100 sidebar-brand-name truncate">AdminFlow</span>
             </a>
             <div class="flex items-center gap-1.5 sidebar-label">
-                <span class="text-[10px] bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded font-mono">v{{ $appVersion ?? config('adminflow.version') }}</span>
+                <span class="text-[10px] bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded font-mono whitespace-nowrap">Core v{{ $coreVersion ?? config('adminflow.core_version') }}</span>
                 <!-- 移动端关闭按钮 -->
                 <button type="button" class="lg:hidden p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200" data-hs-overlay="#hs-application-sidebar" aria-label="关闭侧边栏">
                     <i class="bi bi-x-lg text-xs"></i>
@@ -47,7 +47,12 @@
 
             @foreach($customSidebarSections ?? [] as $section)
                 <div>
-                    <div class="text-[11px] font-medium text-stone-400 dark:text-stone-500 px-2 mb-1.5 sidebar-section-title">{{ $section['title'] }}</div>
+                    <div class="flex items-center gap-2 text-[11px] font-medium text-stone-400 dark:text-stone-500 px-2 mb-1.5 sidebar-section-title">
+                        <span class="truncate" title="{{ $section['title'] }}">{{ $section['title'] }}</span>
+                        @if($section['version'] ?? null)
+                            <span class="shrink-0 whitespace-nowrap rounded bg-stone-200/70 px-1.5 py-0.5 font-mono text-stone-600 dark:bg-stone-800 dark:text-stone-400">v{{ $section['version'] }}</span>
+                        @endif
+                    </div>
                     @foreach($section['items'] as $item)
                         <a href="{{ $item['url'] }}" class="sidebar-nav-link flex items-center justify-between px-2.5 py-1.5 rounded-md font-medium {{ $item['isActive'] ? 'bg-stone-200/70 dark:bg-stone-800 text-stone-900 dark:text-stone-100' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/40 dark:hover:bg-stone-800/60' }} transition-colors" title="{{ $item['title'] }}">
                             <div class="flex items-center gap-2.5 overflow-hidden">

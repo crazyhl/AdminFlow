@@ -84,7 +84,7 @@ class CoreServiceProvider extends ServiceProvider
             $navRegistry = $this->app->make(NavigationRegistry::class);
 
             $view->with([
-                'appVersion' => config('adminflow.version'),
+                'coreVersion' => config('adminflow.core_version'),
                 'sidebarUserCount' => User::query()->count(),
                 'customSidebarSections' => $navRegistry->getVisibleSections(),
             ]);

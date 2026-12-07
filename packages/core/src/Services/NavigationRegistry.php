@@ -11,6 +11,7 @@ class NavigationRegistry
      *     key: string,
      *     title: string,
      *     order: int,
+     *     version: string|null,
      *     items: array<int, array{
      *         title: string,
      *         route: string,
@@ -27,13 +28,14 @@ class NavigationRegistry
     /**
      * 注册导航分组
      */
-    public function registerSection(string $key, string $title, int $order = 100): void
+    public function registerSection(string $key, string $title, int $order = 100, ?string $version = null): void
     {
         if (!isset($this->sections[$key])) {
             $this->sections[$key] = [
                 'key' => $key,
                 'title' => $title,
                 'order' => $order,
+                'version' => $version,
                 'items' => [],
             ];
 
@@ -42,6 +44,7 @@ class NavigationRegistry
 
         $this->sections[$key]['title'] = $title;
         $this->sections[$key]['order'] = $order;
+        $this->sections[$key]['version'] = $version;
     }
 
     /**
@@ -80,6 +83,7 @@ class NavigationRegistry
      * @return array<int, array{
      *     key: string,
      *     title: string,
+     *     version: string|null,
      *     items: array<int, array{
      *         title: string,
      *         url: string,
@@ -126,6 +130,7 @@ class NavigationRegistry
                 $result[] = [
                     'key' => $section['key'],
                     'title' => $section['title'],
+                    'version' => $section['version'],
                     'items' => $visibleItems,
                 ];
             }

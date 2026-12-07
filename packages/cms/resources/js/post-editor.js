@@ -3,6 +3,7 @@
  * 按容器 ([data-post-editor]) 挂载，快捷键绑定当前表单，避免向 window 重复注册
  */
 import hljs, { highlightAllCodeBlocks } from './highlight.js';
+import { uploadEditorImage } from './media.js';
 
 class HistoryManager {
     constructor(textarea) {
@@ -356,36 +357,97 @@ export function initPostEditor(wrapper) {
     window.switchMode = switchMode;
     window.toggleFullscreen = toggleFullscreen;
 
-    // 拖拽与剪贴板图片上传
-    if (dropOverlay) {
-        textarea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropOverlay.classList.remove('hidden');
-        });
-        textarea.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            dropOverlay.classList.add('hidden');
-        });
-        textarea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropOverlay.classList.add('hidden');
-            const files = e.dataTransfer.files;
-            if (files.length > 0 && files[0].type.startsWith('image/')) {
-                insertSyntax(`![${files[0].name}](`, `https://placehold.co/800x400/f5f5f4/57534e?text=${encodeURIComponent(files[0].name)})`);
-            }
-        });
+    const picker = document.getElementById('post-media-picker');
+    const editorStatus = wrapper.querySelector('[data-editor-media-status]');
+    const pickerStatus = picker?.querySelector('[data-picker-media-status]');
+    const uploadUrl = picker?.querySelector('[data-editor-media-upload]')?.dataset.editorMediaUpload;
+    const pickerInput = picker?.querySelector('input[type=file]');
+    let pickerSelection = null;
+    let uploading = false;
+
+    function selection() {
+        return { value: textarea.value, start: textarea.selectionStart, end: textarea.selectionEnd };
     }
 
-    textarea.addEventListener('paste', (e) => {
-        const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
-        for (let item of items) {
-            if (item.kind === 'file' && item.type.startsWith('image/')) {
-                const filename = 'screenshot-' + Date.now() + '.webp';
-                insertSyntax(`![${filename}](`, `https://placehold.co/800x400/f5f5f4/57534e?text=${encodeURIComponent(filename)})`);
-                break;
+    async function insertImage(markdown, savedSelection) {
+        if (picker?.getAttribute('aria-overlay') === 'true') {
+            await window.HSOverlay?.getInstance(picker, true)?.element.close();
+        }
+        if (!textarea.isConnected) return;
+
+        const range = savedSelection?.value === textarea.value ? savedSelection : selection();
+        historyManager.pushState();
+        textarea.setRangeText(markdown, range.start, range.end, 'end');
+        historyManager.pushState();
+        textarea.focus();
+        renderLivePreview();
+        editorStatus.textContent = '已插入图片。';
+    }
+
+    async function uploadImage(file, range, status) {
+        if (uploading) return;
+        uploading = true;
+        if (pickerInput) pickerInput.disabled = true;
+        status.textContent = '正在上传图片…';
+        try {
+            const { markdown, reused } = await uploadEditorImage(uploadUrl, file);
+            await insertImage(markdown, range);
+            if (reused) editorStatus.textContent = '已复用媒体库中的图片并插入正文。';
+            if (status !== editorStatus) status.textContent = '';
+        } catch (error) {
+            status.textContent = error.message || '图片上传失败，请重试。';
+            if (status !== editorStatus && picker?.getAttribute('aria-overlay') !== 'true') {
+                editorStatus.textContent = status.textContent;
+            }
+        } finally {
+            uploading = false;
+            if (pickerInput) {
+                pickerInput.value = '';
+                pickerInput.disabled = false;
             }
         }
+    }
+
+    wrapper.querySelector('[data-open-media-picker]')?.addEventListener('click', () => {
+        pickerSelection = selection();
+        if (pickerStatus && !uploading) pickerStatus.textContent = '';
     });
+    picker?.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-media-insert]');
+        if (button && !uploading) insertImage(button.dataset.mediaInsert, pickerSelection);
+    });
+    pickerInput?.addEventListener('change', () => {
+        const file = pickerInput.files[0];
+        if (file) uploadImage(file, pickerSelection, pickerStatus);
+    });
+
+    if (uploadUrl && dropOverlay) {
+        form?.addEventListener('submit', (event) => {
+            if (!uploading) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            editorStatus.textContent = '图片上传完成后即可保存。';
+        }, true);
+        textarea.addEventListener('dragover', (event) => {
+            if (!event.dataTransfer.types.includes('Files')) return;
+            event.preventDefault();
+            dropOverlay.classList.remove('hidden');
+        });
+        textarea.addEventListener('dragleave', () => dropOverlay.classList.add('hidden'));
+        textarea.addEventListener('drop', (event) => {
+            dropOverlay.classList.add('hidden');
+            const file = event.dataTransfer.files[0];
+            if (!file) return;
+            event.preventDefault();
+            uploadImage(file, selection(), editorStatus);
+        });
+        textarea.addEventListener('paste', (event) => {
+            const file = [...(event.clipboardData?.files || [])].find((entry) => entry.type.startsWith('image/'));
+            if (!file) return;
+            event.preventDefault();
+            uploadImage(file, selection(), editorStatus);
+        });
+    }
 
     renderLivePreview();
 }

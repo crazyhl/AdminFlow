@@ -2,6 +2,7 @@
 
 namespace AdminFlow\CMS\Providers;
 
+use AdminFlow\CMS\Commands\BackfillMediaHashes;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Policies\PostPolicy;
 use AdminFlow\CMS\Services\MarkdownService;
@@ -25,6 +26,7 @@ class CmsServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__ . '/../../config/adminflow-cms.php', 'adminflow-cms');
         $this->app->singleton(MarkdownService::class, static fn() => new MarkdownService());
         $this->app->singleton(PostDataResolver::class, static fn() => new PostDataResolver());
         $this->app->singleton(PostSlugService::class, static fn() => new PostSlugService());
@@ -45,6 +47,11 @@ class CmsServiceProvider extends ServiceProvider
     {
         // 注册授权策略
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::define(
+            'cms.media.view',
+            static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.posts.edit'),
+        );
+        Gate::define('cms.media.upload', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define('cms.site.manage', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define(
             'cms.taxonomy.manage',
@@ -63,7 +70,6 @@ class CmsServiceProvider extends ServiceProvider
                 'cms.posts.publish',
                 'cms.posts.delete',
                 'cms.taxonomy.manage',
-                'cms.media.upload',
                 'cms.comments.moderate',
             ]);
 
@@ -81,7 +87,7 @@ class CmsServiceProvider extends ServiceProvider
         if ($this->app->bound(NavigationRegistry::class)) {
             /** @var NavigationRegistry $navRegistry */
             $navRegistry = $this->app->make(NavigationRegistry::class);
-            $navRegistry->registerSection('cms', '创作工坊 (CMS 插件)', 30);
+            $navRegistry->registerSection('cms', '创作工坊 (CMS 插件)', 30, version: config('adminflow-cms.version'));
             $navRegistry->registerItem('cms', [
                 'title' => 'Markdown 文章写作',
                 'route' => 'admin.cms.posts.index',
@@ -95,6 +101,13 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.taxonomy.*',
                 'icon' => 'bi-tags',
                 'permission' => 'cms.posts.view',
+            ]);
+            $navRegistry->registerItem('cms', [
+                'title' => '媒体库',
+                'route' => 'admin.cms.media.index',
+                'active' => 'admin.cms.media.*',
+                'icon' => 'bi-images',
+                'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.media.view'),
             ]);
             $navRegistry->registerItem('cms', [
                 'title' => '站点设置',
@@ -112,11 +125,17 @@ class CmsServiceProvider extends ServiceProvider
             ]);
         }
 
+        if ($this->app->runningInConsole()) {
+            $this->commands([BackfillMediaHashes::class]);
+        }
+
         // 自动加载 CMS 数据表迁移
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
 
         // 自动加载 CMS 视图
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'adminflow-cms');
+
+        $this->loadRoutesFrom(__DIR__ . '/../../routes/media.php');
 
         // 加载 CMS 后台路由
         if (file_exists(__DIR__ . '/../../routes/admin.php')) {

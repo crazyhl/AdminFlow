@@ -11,6 +11,7 @@ export default defineConfig({
                 'packages/cms/resources/css/cms.css',
                 'packages/cms/resources/js/cms-editor.js',
                 'packages/cms/resources/js/cms-preview.js',
+                'packages/cms/resources/js/media.js',
             ],
             refresh: true,
         }),

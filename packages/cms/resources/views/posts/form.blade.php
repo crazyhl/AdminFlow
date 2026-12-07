@@ -237,6 +237,13 @@
                     <button type="button" data-action="insert" data-prefix="[链接描述](" data-suffix=")" class="p-1.5 rounded hover:bg-stone-200/60 dark:hover:bg-stone-700" title="超链接">
                         <i class="bi bi-link-45deg"></i>
                     </button>
+                    @can('cms.media.view')
+                        <button type="button" data-open-media-picker data-hs-overlay="#post-media-picker"
+                                hx-get="{{ route('admin.cms.media.picker') }}" hx-target="#post-media-picker-content" hx-swap="innerHTML"
+                                class="p-1.5 rounded hover:bg-stone-200/60 dark:hover:bg-stone-700" title="从媒体库插入图片" aria-label="从媒体库插入图片">
+                            <i class="bi bi-images" aria-hidden="true"></i>
+                        </button>
+                    @endcan
                     <button type="button" data-action="insert" data-prefix="![图片描述](" data-suffix=")" class="p-1.5 rounded hover:bg-stone-200/60 dark:hover:bg-stone-700" title="插入图片">
                         <i class="bi bi-image"></i>
                     </button>
@@ -273,13 +280,15 @@
             <div id="editor-grid" class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/70 dark:divide-stone-800 flex-1 min-h-[580px]">
                 <!-- 左栏：Markdown 源码输入区 -->
                 <div id="editor-pane-left" class="relative flex flex-col p-4 bg-transparent">
-                    <textarea name="body_markdown" id="markdown-textarea" rows="25" placeholder="在此输入 Markdown 原文... 支持拖拽或粘贴图片上传" required class="w-full flex-1 p-2 font-mono text-xs leading-relaxed text-stone-800 dark:text-stone-200 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none select-text">{{ old('body_markdown', $post->body_markdown) }}</textarea>
+                    <textarea name="body_markdown" id="markdown-textarea" rows="25" placeholder="{{ Gate::allows('cms.media.upload') ? '输入 Markdown，可拖拽或粘贴图片上传' : '在此输入 Markdown 原文' }}" required class="w-full flex-1 p-2 font-mono text-xs leading-relaxed text-stone-800 dark:text-stone-200 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none select-text">{{ old('body_markdown', $post->body_markdown) }}</textarea>
 
-                    <!-- 拖拽提示遮罩 -->
-                    <div id="drop-overlay" class="absolute inset-0 bg-stone-100/90 dark:bg-stone-900/90 border-2 border-dashed border-stone-400 dark:border-stone-600 rounded-xl flex flex-col items-center justify-center pointer-events-none hidden z-20">
-                        <i class="bi bi-cloud-arrow-up text-3xl text-stone-500 mb-2"></i>
-                        <span class="text-xs font-medium text-stone-700 dark:text-stone-300">松开鼠标自动解析并插入图片</span>
-                    </div>
+                    @can('cms.media.upload')
+                        <div id="drop-overlay" class="absolute inset-0 bg-stone-100/90 dark:bg-stone-900/90 border-2 border-dashed border-stone-400 dark:border-stone-600 rounded-xl flex flex-col items-center justify-center pointer-events-none hidden z-20">
+                            <i class="bi bi-cloud-arrow-up text-3xl text-stone-500 mb-2" aria-hidden="true"></i>
+                            <span class="text-xs font-medium text-stone-700 dark:text-stone-300">松开上传并插入图片</span>
+                        </div>
+                    @endcan
+                    <p data-editor-media-status role="status" aria-live="polite" class="empty:hidden mt-2 text-xs text-stone-600 dark:text-stone-300"></p>
                 </div>
 
                 <!-- 右栏：实时排版渲染区 -->
@@ -291,6 +300,24 @@
             </div>
         </div>
     </form>
+
+    @can('cms.media.view')
+        <x-admin::modal id="post-media-picker" title="从媒体库插入图片" icon="bi-images" max-width="max-w-2xl" :scrollable="true" :reset-form="false">
+            <div class="space-y-4 p-6">
+                @can('cms.media.upload')
+                    <div class="space-y-2" data-editor-media-upload="{{ route('admin.cms.media.store') }}">
+                        <p class="text-xs text-stone-600 dark:text-stone-300">上传的图片可匿名访问，草稿内的图片也一样。</p>
+                        <input type="file" id="post-media-image" accept="image/jpeg,image/png,image/webp" class="peer sr-only" aria-label="上传并插入图片">
+                        <label for="post-media-image" class="inline-flex h-8 cursor-pointer items-center rounded-lg bg-stone-900 px-3.5 text-xs font-medium text-white peer-focus-visible:outline-2 peer-focus-visible:outline-emerald-600 dark:bg-stone-100 dark:text-stone-900">
+                            上传并插入
+                        </label>
+                        <p data-picker-media-status role="status" aria-live="polite" class="empty:hidden text-xs text-stone-600 dark:text-stone-300"></p>
+                    </div>
+                @endcan
+                <div id="post-media-picker-content" data-clear-modal-body class="min-h-24"></div>
+            </div>
+        </x-admin::modal>
+    @endcan
 
     @if($post->exists)
         @can('delete', $post)

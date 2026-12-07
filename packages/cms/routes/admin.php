@@ -1,5 +1,6 @@
 <?php
 
+use AdminFlow\CMS\Http\Controllers\MediaController;
 use AdminFlow\CMS\Http\Controllers\NavigationController;
 use AdminFlow\CMS\Http\Controllers\PostController;
 use AdminFlow\CMS\Http\Controllers\SiteSettingsController;
@@ -10,6 +11,16 @@ Route::prefix('admin/cms')
     ->middleware(['web', 'admin.auth'])
     ->name('admin.cms.')
     ->group(function (): void {
+        Route::prefix('media')
+            ->name('media.')
+            ->group(static function (): void {
+                Route::get('/', [MediaController::class, 'index'])->name('index');
+                Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
+                Route::get('/{image}', [MediaController::class, 'show'])->whereUuid('image')->name('show');
+                Route::post('/', [MediaController::class, 'store'])->name('store');
+                Route::delete('/{image}', [MediaController::class, 'destroy'])->whereUuid('image')->name('destroy');
+            });
+
         Route::get('taxonomy', [TaxonomyController::class, 'index'])->defaults('kind', 'category')->name(
             'taxonomy.home',
         );

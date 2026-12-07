@@ -30,6 +30,7 @@ bootstrap/cache/*.php
 !.env.example
 
 # 本地运行数据与备份
+/storage/app/private/cms/media/
 /data/
 *.sqlite
 *.dump.gz

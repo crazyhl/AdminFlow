@@ -48,3 +48,7 @@
   5. 侧边栏全面采用 Preline UI 5.1.0 规范组件，原生支持桌面端 Mini 模式（一键切换为 72px 图标 Rail，支持 localStorage 持久化与 Anti-FOUC）及移动端抽屉（`hs-overlay`）；
   6. 彻底废弃客户端 CDN 运行时，接入官方 Vite + Tailwind CSS v4.3.5（`@tailwindcss/vite`）+ Preline UI v5.1.0 本地按需编译管线，CSS 产物体积从 ~3.5MB 压缩至 54KB（Gzip 仅 9.7KB）；
   7. 建立 `adminflow_testing` 独立测试库，实现自动化测试（RefreshDatabase）与开发环境数据物理隔离，永久保留测试账号 `crazyhl`。
+
+## 后台版本显示调整
+
+沿用已确认的 Nordic Minimal 后台布局。原侧栏顶部徽标显示 Core 版本，CMS 版本使用同一徽标样式，放在创作工坊分组标题旁。本次属于既有方案的界面迭代。
