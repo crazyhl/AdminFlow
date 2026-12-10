@@ -8,10 +8,23 @@
     @if($images->isNotEmpty())
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
             @foreach($images as $image)
-                <button type="button" data-media-insert="{{ $image->markdown() }}"
-                        class="overflow-hidden rounded-lg border border-stone-200 text-left hover:border-stone-400 focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-700 dark:hover:border-stone-500">
-                    @include('adminflow-cms::media.tile')
-                </button>
+                @if(($mode ?? 'insert') === 'cover')
+                    <button type="button" data-cover-pick
+                            data-cover-id="{{ $image->id }}"
+                            data-cover-thumb="{{ $image->thumbnailUrl() }}"
+                            data-cover-url="{{ $image->url() }}"
+                            data-cover-alt="{{ $image->original_name }}"
+                            title="设为封面"
+                            class="overflow-hidden rounded-lg border border-stone-200 text-left hover:border-stone-400 focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-700 dark:hover:border-stone-500">
+                        @include('adminflow-cms::media.tile')
+                        <span class="block border-t border-stone-200 px-2 py-1 text-center text-[11px] font-medium text-stone-600 dark:border-stone-700 dark:text-stone-300">设为封面</span>
+                    </button>
+                @else
+                    <button type="button" data-media-insert="{{ $image->markdown() }}"
+                            class="overflow-hidden rounded-lg border border-stone-200 text-left hover:border-stone-400 focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-700 dark:hover:border-stone-500">
+                        @include('adminflow-cms::media.tile')
+                    </button>
+                @endif
             @endforeach
         </div>
         @if($images->hasPages())

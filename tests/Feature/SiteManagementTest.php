@@ -25,18 +25,26 @@ final class SiteManagementTest extends TestCase
 
         $this->actingAs($this->user(Role::SUPER_ADMIN), 'admin');
         $this->assertFalse(SiteSettings::current()->comments_auto_approve);
-        $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('站点名称')->assertSee('评论自动通过');
+        $this->assertSame(SiteSettings::THEME_PROFILE, SiteSettings::current()->frontend_theme);
+        $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('站点名称')->assertSee('评论自动通过')->assertSee('前台主题');
         $this->patch(route('admin.cms.settings.update'), [
             'site_name' => '开发手记',
             'site_description' => '记录开发',
             'seo_title' => '开发手记 SEO',
             'seo_description' => '开发和迁移',
             'comments_auto_approve' => '1',
+            'frontend_theme' => SiteSettings::THEME_READING,
             'id' => 2,
         ])->assertRedirect(route('admin.cms.settings.edit'));
         $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('开发手记 SEO');
         $this->assertDatabaseCount('cms_site_settings', 1);
         $this->assertTrue(SiteSettings::current()->fresh()->comments_auto_approve);
+        $this->assertSame(SiteSettings::THEME_READING, SiteSettings::current()->fresh()->frontend_theme);
+        $this->patch(route('admin.cms.settings.update'), [
+            'site_name' => '开发手记',
+            'frontend_theme' => 'invalid-theme',
+        ])->assertSessionHasErrors('frontend_theme');
+        $this->assertSame(SiteSettings::THEME_READING, SiteSettings::current()->fresh()->frontend_theme);
 
         $this
             ->withHeader('HX-Request', 'true')

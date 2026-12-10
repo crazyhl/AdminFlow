@@ -2,6 +2,7 @@
 
 namespace AdminFlow\CMS\Models;
 
+use AdminFlow\CMS\Models\Concerns\HasCover;
 use AdminFlow\CMS\Enums\PostStatus;
 use AdminFlow\CMS\Enums\PostType;
 use AdminFlow\Core\Models\User;
@@ -24,6 +25,10 @@ use Illuminate\Support\Carbon;
  * @property string $body_markdown
  * @property string|null $body_html
  * @property string|null $cover_image_url
+ * @property string|null $cover_media_id
+ * @property int $cover_focus_x
+ * @property int $cover_focus_y
+ * @property string|null $cover_alt
  * @property PostType $type
  * @property PostStatus $status
  * @property Carbon|null $published_at
@@ -33,9 +38,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $author
+ * @property-read MediaImage|null $coverMedia
  */
 class Post extends Model
 {
+    use HasCover;
+
     /**
      * 数据表名
      *
@@ -57,6 +65,10 @@ class Post extends Model
         'body_markdown',
         'body_html',
         'cover_image_url',
+        'cover_media_id',
+        'cover_focus_x',
+        'cover_focus_y',
+        'cover_alt',
         'type',
         'status',
         'published_at',
@@ -75,6 +87,8 @@ class Post extends Model
         return [
             'type' => PostType::class,
             'category_id' => 'integer',
+            'cover_focus_x' => 'integer',
+            'cover_focus_y' => 'integer',
             'status' => PostStatus::class,
             'published_at' => 'datetime',
             'is_pinned' => 'boolean',

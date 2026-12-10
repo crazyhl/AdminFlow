@@ -32,6 +32,33 @@
                 </div>
             </div>
         @endforeach
+        @php($theme = old('frontend_theme', $settings->frontend_theme))
+        <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 p-5 border-b border-stone-200 dark:border-stone-800">
+            <h2 class="text-xs font-semibold">前台主题</h2>
+            <div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    @foreach([
+                        \AdminFlow\CMS\Models\SiteSettings::THEME_PROFILE => ['Profile Rail', '暖纸底色、左侧作者身份栏与细线文章流，先认识人，再读文章。'],
+                        \AdminFlow\CMS\Models\SiteSettings::THEME_READING => ['Reading Room', '编辑式大标题、版本封面与右侧信息栏，每篇文章像一期。'],
+                    ] as $value => [$label, $description])
+                        <label class="cursor-pointer">
+                            <input type="radio" name="frontend_theme" value="{{ $value }}" @checked($theme === $value) class="peer sr-only">
+                            <span class="block h-full rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-[#191919] p-4 transition-colors peer-checked:border-stone-900 dark:peer-checked:border-stone-100 peer-checked:bg-stone-50 dark:peer-checked:bg-stone-800/40 peer-focus-visible:ring-2 peer-focus-visible:ring-stone-400">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold">{{ $label }}</span>
+                                    <span aria-hidden="true" class="text-[10px] font-mono uppercase tracking-wider text-stone-400">theme</span>
+                                </span>
+                                <span class="mt-2 block text-xs leading-relaxed text-stone-500 dark:text-stone-400">{{ $description }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                <p class="mt-2 text-xs text-stone-500 dark:text-stone-400">切换后立即影响前台首页、文章页、归档与分类标签页；后台视觉不受影响。</p>
+                @error('frontend_theme')
+                    <p role="alert" class="mt-1 text-xs text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
         @php($autoApprove = old('comments_auto_approve', $settings->comments_auto_approve))
         <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 p-5 border-b border-stone-200 dark:border-stone-800">
             <h2 class="text-xs font-semibold">评论</h2>

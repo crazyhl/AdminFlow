@@ -9,18 +9,32 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $site_description
  * @property string|null $seo_title
  * @property string|null $seo_description
+ * @property string $frontend_theme
  * @property bool $comments_auto_approve
  */
 final class SiteSettings extends Model
 {
     public const SITE_ID = 1;
 
+    public const THEME_PROFILE = 'profile';
+
+    public const THEME_READING = 'reading';
+
+    public const THEMES = [self::THEME_PROFILE, self::THEME_READING];
+
     public $timestamps = false;
 
     protected $table = 'cms_site_settings';
 
     /** @var list<string> */
-    protected $fillable = ['site_name', 'site_description', 'seo_title', 'seo_description', 'comments_auto_approve'];
+    protected $fillable = [
+        'site_name',
+        'site_description',
+        'seo_title',
+        'seo_description',
+        'frontend_theme',
+        'comments_auto_approve',
+    ];
 
     /** @return array<string, string> */
     protected function casts(): array

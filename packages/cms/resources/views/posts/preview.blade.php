@@ -74,9 +74,9 @@
             </header>
 
             <!-- 封面图 (若有) -->
-            @if($post->cover_image_url)
+            @if($post->coverUrl())
                 <div class="rounded-2xl overflow-hidden border border-stone-200/60 dark:border-stone-800 shadow-2xs">
-                    <img src="{{ $post->cover_image_url }}" alt="{{ $post->title }}" class="w-full h-auto object-cover max-h-[400px]">
+                    <img src="{{ $post->coverUrl() }}" alt="{{ $post->coverAlt() }}" class="w-full h-auto object-cover max-h-[400px]" style="object-position: {{ $post->coverPosition() }}">
                 </div>
             @endif
 

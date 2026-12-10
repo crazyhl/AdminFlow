@@ -52,3 +52,34 @@
 ## 后台版本显示调整
 
 沿用已确认的 Nordic Minimal 后台布局。原侧栏顶部徽标显示 Core 版本，CMS 版本使用同一徽标样式，放在创作工坊分组标题旁。本次属于既有方案的界面迭代。
+
+---
+
+# AdminFlow 前台双主题选型审查（P1-08）
+
+- **项目**：AdminFlow CMS 默认前台
+- **阶段**：P1-08 默认前台、RSS 与站点地图
+- **日期**：2026-12-10
+- **技能依据**：`.agents/skills/huashu-design/SKILL.md` 三方向门
+- **参考**：Hugo PaperMod（首页与文章页截图位于 `design-demos/frontend/refs/`）
+
+## 完整方向
+
+- **方向 02：Profile Rail**
+  原型：`design-demos/frontend/dir-2.html`
+  暖纸底色、左侧作者身份栏、右侧细线文章流，强调“先认识人，再读文章”。
+
+- **方向 03：Reading Room**
+  原型：`design-demos/frontend/dir-3.html`
+  编辑设计、大标题、版本封面与右侧信息栏，强调“每篇都像一期”。
+
+## 用户确认记录
+
+- **最终选定方向**：**02 Profile Rail + 03 Reading Room，两者都实现为可切换前台主题**
+- **选定时间**：2026-12-10
+- **用户确认原话**：“2 和 3 都做一下吧,当两个主题”
+- **落地规则**：
+  1. 站点设置增加前台主题选择，值分别为 `profile` 与 `reading`，默认 `profile`。
+  2. 两个主题共享已发布内容、导航、评论、RSS 与 sitemap 数据，但各自拥有独立布局与样式边界。
+  3. 后台视觉继续使用 Nordic Minimal，不因前台主题变化。
+  4. 主题切换只影响前台，不影响后台文章、评论与设置。

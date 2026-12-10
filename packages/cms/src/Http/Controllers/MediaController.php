@@ -66,6 +66,7 @@ final class MediaController
         return view('adminflow-cms::media.picker', [
             'images' => $this->images($search, ['search' => $search]),
             'search' => $search,
+            'mode' => $request->query('mode') === 'cover' ? 'cover' : 'insert',
         ]);
     }
 

@@ -122,7 +122,7 @@ class PostDataResolver
     ): array {
         $status = $this->resolveStatus($data['status'] ?? null);
 
-        return [
+        return PostCoverResolver::createAttributes($data) + [
             'user_id' => $author->id,
             'category_id' => $data['category_id'] ?? null,
             'title' => trim($data['title']),
@@ -130,7 +130,6 @@ class PostDataResolver
             'summary' => $this->resolveNullableString($data['summary'] ?? null),
             'body_markdown' => (string) ($data['body_markdown'] ?? ''),
             'body_html' => (string) ($data['body_html'] ?? ''),
-            'cover_image_url' => $this->resolveNullableString($data['cover_image_url'] ?? null),
             'type' => $this->resolveType($data['type'] ?? null),
             'status' => $status,
             'published_at' => $this->resolvePublishedAt($status, $data['published_at'] ?? null),

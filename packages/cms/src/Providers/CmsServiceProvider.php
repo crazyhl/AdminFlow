@@ -8,6 +8,7 @@ use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Policies\CommentPolicy;
 use AdminFlow\CMS\Policies\PostPolicy;
 use AdminFlow\CMS\Services\CommentService;
+use AdminFlow\CMS\Services\FrontendService;
 use AdminFlow\CMS\Services\MarkdownService;
 use AdminFlow\CMS\Services\PostAuthorSafety;
 use AdminFlow\CMS\Services\PostDataResolver;
@@ -33,6 +34,10 @@ class CmsServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../../config/adminflow-cms.php', 'adminflow-cms');
         $this->app->singleton(MarkdownService::class, static fn() => new MarkdownService());
         $this->app->singleton(CommentService::class, static fn() => new CommentService());
+        $this->app->singleton(
+            FrontendService::class,
+            static fn($app) => new FrontendService($app->make(CommentService::class)),
+        );
         $this->app->singleton(PostDataResolver::class, static fn() => new PostDataResolver());
         $this->app->singleton(PostSlugService::class, static fn() => new PostSlugService());
         $this->app->singleton(

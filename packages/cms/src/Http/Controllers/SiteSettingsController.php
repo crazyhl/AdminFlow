@@ -34,6 +34,7 @@ final class SiteSettingsController extends Controller
                     'site_description' => ['nullable', 'string', 'max:200'],
                     'seo_title' => ['nullable', 'string', 'max:120'],
                     'seo_description' => ['nullable', 'string', 'max:250'],
+                    'frontend_theme' => ['nullable', 'string', 'in:profile,reading'],
                     'comments_auto_approve' => ['nullable', 'boolean'],
                 ],
                 [],
@@ -42,11 +43,19 @@ final class SiteSettingsController extends Controller
                     'site_description' => '站点简介',
                     'seo_title' => '默认 SEO 标题',
                     'seo_description' => '默认 SEO 描述',
+                    'frontend_theme' => '前台主题',
                     'comments_auto_approve' => '评论自动通过',
                 ],
             );
         } catch (ValidationException $exception) {
-            $fields = ['site_name', 'site_description', 'seo_title', 'seo_description', 'comments_auto_approve'];
+            $fields = [
+                'site_name',
+                'site_description',
+                'seo_title',
+                'seo_description',
+                'frontend_theme',
+                'comments_auto_approve',
+            ];
             if ($request->hasHeader('HX-Request')) {
                 return HtmxResponse::validation(
                     'adminflow-cms::site.settings-form',
@@ -63,6 +72,9 @@ final class SiteSettingsController extends Controller
         }
 
         $fields['comments_auto_approve'] = (bool) ($fields['comments_auto_approve'] ?? false);
+        if (($fields['frontend_theme'] ?? null) === null || $fields['frontend_theme'] === '') {
+            unset($fields['frontend_theme']);
+        }
 
         $settings = DB::transaction(static function () use ($fields): SiteSettings {
             $settings = SiteSettings::query()->lockForUpdate()->findOrFail(SiteSettings::SITE_ID);

@@ -201,6 +201,63 @@
                 <label class="block font-medium text-stone-600 dark:text-stone-400 mb-1 text-xs">文章摘要 (可选，留空将从正文自动提取)</label>
                 <textarea name="summary" rows="2" placeholder="写一句简短的文章摘要..." class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/60 dark:bg-[#191919] text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:ring-1 focus:ring-stone-400">{{ old('summary', $post->summary) }}</textarea>
             </div>
+
+            @php
+                $coverMediaId = old('cover_media_id', $post->cover_media_id);
+                $coverFocusX = (int) old('cover_focus_x', $post->cover_focus_x ?? 50);
+                $coverFocusY = (int) old('cover_focus_y', $post->cover_focus_y ?? 50);
+                $coverRemoved = (bool) old('remove_cover', 0);
+                $coverThumbUrl = $coverRemoved ? null : $post->coverThumbnailUrl();
+                $coverHasImage = !$coverRemoved && filled($coverThumbUrl);
+                $coverPosition = $coverFocusX . '% ' . $coverFocusY . '%';
+            @endphp
+            <div data-post-cover>
+                <div class="flex items-center justify-between gap-3 mb-2">
+                    <label class="block font-medium text-stone-600 dark:text-stone-400 text-xs">封面图</label>
+                    <span class="text-[11px] text-stone-400 dark:text-stone-500">列表统一 16:10 · 焦点裁剪</span>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+                    <div>
+                        <div data-cover-preview tabindex="0"
+                             class="relative aspect-[16/10] overflow-hidden rounded-lg border border-stone-200 bg-stone-100 dark:border-stone-700 dark:bg-stone-900 cursor-crosshair touch-none focus:outline-none focus:ring-2 focus:ring-stone-400">
+                            <img data-cover-image src="{{ $coverThumbUrl }}" alt=""
+                                 class="absolute inset-0 h-full w-full object-cover {{ $coverHasImage ? '' : 'hidden' }}"
+                                 style="object-position: {{ $coverPosition }}">
+                            <div data-cover-placeholder class="absolute inset-0 {{ $coverHasImage ? 'hidden' : 'flex' }} items-center justify-center bg-stone-100 text-stone-400 dark:bg-stone-900 dark:text-stone-500">
+                                <span class="text-xs">尚未选择封面</span>
+                            </div>
+                            <button type="button" data-cover-marker aria-label="封面焦点，可用方向键调整"
+                                    class="absolute hidden h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-stone-900/70 shadow-md focus:outline-none focus:ring-2 focus:ring-white dark:border-stone-900 dark:bg-stone-100/80"
+                                    style="left: {{ $coverFocusX }}%; top: {{ $coverFocusY }}%;"></button>
+                        </div>
+                        <p class="mt-1.5 text-[11px] text-stone-400 dark:text-stone-500">点击或拖拽图片设置焦点；方向键微调。</p>
+                    </div>
+                    <div class="space-y-2.5">
+                        <input type="hidden" name="cover_media_id" data-cover-media-id value="{{ $coverMediaId }}">
+                        <input type="hidden" name="cover_focus_x" data-cover-focus-x value="{{ $coverFocusX }}">
+                        <input type="hidden" name="cover_focus_y" data-cover-focus-y value="{{ $coverFocusY }}">
+                        <input type="hidden" name="remove_cover" data-cover-remove value="{{ old('remove_cover', 0) }}">
+                        <div class="flex flex-wrap gap-2">
+                            @can('cms.media.view')
+                                <button type="button" data-open-cover-picker data-hs-overlay="#post-cover-picker"
+                                        hx-get="{{ route('admin.cms.media.picker', ['mode' => 'cover']) }}"
+                                        hx-target="#post-cover-picker-content" hx-swap="innerHTML"
+                                        class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-medium text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white">
+                                    <i class="bi bi-image" aria-hidden="true"></i>
+                                    <span>选择封面</span>
+                                </button>
+                            @endcan
+                            <button type="button" data-cover-reset class="inline-flex h-8 items-center rounded-lg border border-stone-200 px-3 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800">重置焦点</button>
+                            <button type="button" data-cover-clear class="inline-flex h-8 items-center rounded-lg border border-rose-200 px-3 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40">移除封面</button>
+                        </div>
+                        <label class="block">
+                            <span class="mb-1 block text-xs font-medium text-stone-600 dark:text-stone-400">封面替代文本（可选）</span>
+                            <input type="text" name="cover_alt" maxlength="255" value="{{ old('cover_alt', $post->cover_alt) }}" placeholder="留空则使用文章标题" class="w-full rounded-lg border border-stone-200 bg-stone-50/60 px-3 py-2 text-xs text-stone-800 placeholder-stone-400 focus:ring-1 focus:ring-stone-400 dark:border-stone-700 dark:bg-[#191919] dark:text-stone-200">
+                        </label>
+                        <p class="text-[11px] leading-relaxed text-stone-400 dark:text-stone-500">媒体封面优先于旧 URL；移除封面会同时清空两者。</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Nordic 原生轻量双栏 Markdown 编辑器 -->
@@ -319,6 +376,15 @@
         </x-admin::modal>
     @endcan
 
+    @can('cms.media.view')
+        <x-admin::modal id="post-cover-picker" title="选择文章封面" icon="bi-image" max-width="max-w-2xl" :scrollable="true" :reset-form="false">
+            <div class="space-y-4 p-6">
+                <p class="text-xs text-stone-600 dark:text-stone-300">封面会在列表按 16:10 展示。选择后可在发布页拖拽焦点。</p>
+                <div id="post-cover-picker-content" data-clear-modal-body class="min-h-24"></div>
+            </div>
+        </x-admin::modal>
+    @endcan
+
     @if($post->exists)
         @can('delete', $post)
             <x-admin::delete-dialog
@@ -335,5 +401,5 @@
 @endsection
 
 @push('scripts')
-    @vite(['packages/cms/resources/js/cms-editor.js'])
+    @vite(['packages/cms/resources/js/cms-editor.js', 'packages/cms/resources/js/post-cover.js'])
 @endpush

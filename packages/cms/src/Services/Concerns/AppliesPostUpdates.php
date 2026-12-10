@@ -3,6 +3,7 @@
 namespace AdminFlow\CMS\Services\Concerns;
 
 use AdminFlow\CMS\Models\Post;
+use AdminFlow\CMS\Services\PostCoverResolver;
 use AdminFlow\CMS\Services\MarkdownService;
 use Illuminate\Validation\ValidationException;
 
@@ -55,9 +56,7 @@ trait AppliesPostUpdates
                 : $markdownService->render($post->body_markdown);
         }
 
-        if (array_key_exists('cover_image_url', $data)) {
-            $post->cover_image_url = $this->resolveNullableString($data['cover_image_url']);
-        }
+        PostCoverResolver::applyUpdates($post, $data);
 
         if (isset($data['type'])) {
             $post->type = $this->resolveType($data['type']);

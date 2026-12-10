@@ -57,6 +57,23 @@ final class PublicCommentTest extends TestCase
         $this->get(route('cms.comments.index', $post->slug))->assertOk()->assertSee('自动通过评论正文');
     }
 
+    public function test_htmx_submission_returns_frontend_comment_section_and_toast(): void
+    {
+        $post = $this->makePost(['slug' => 'htmx-comment-post']);
+        SiteSettings::current()->update(['comments_auto_approve' => true]);
+
+        $response = $this
+            ->withHeader('HX-Request', 'true')
+            ->post(route('cms.comments.store', $post->slug), [
+                'nickname' => 'HTMX 访客',
+                'body' => '前台 HTMX 评论正文',
+            ]);
+
+        $response->assertOk()->assertHeader('HX-Trigger');
+        $response->assertSee('id="comments-section"', false)->assertSee('前台 HTMX 评论正文');
+        $this->assertStringContainsString('commentsSaved', (string) $response->headers->get('HX-Trigger'));
+    }
+
     public function test_draft_closed_and_invalid_parent_submissions_are_rejected(): void
     {
         $draft = $this->makePost(['status' => 'draft', 'published_at' => null]);
@@ -210,11 +227,13 @@ final class PublicCommentTest extends TestCase
 
         $first = $this->get(route('cms.comments.index', $post->slug));
         $first->assertOk();
+        $first->assertSee('aria-current="page"', false)->assertSee('?page=2', false);
         $this->assertSame(20, $first->viewData('roots')->count());
         $this->assertSame(21, $first->viewData('roots')->total());
 
         $second = $this->get(route('cms.comments.index', ['post' => $post->slug, 'page' => 2]));
         $second->assertOk();
+        $second->assertSee('?page=1', false);
         $this->assertSame(1, $second->viewData('roots')->count());
     }
 

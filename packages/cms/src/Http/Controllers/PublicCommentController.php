@@ -27,7 +27,7 @@ final class PublicCommentController extends Controller
     {
         abort_unless($post->isPublished(), 404);
 
-        return view('adminflow-cms::comments.thread', $this->threadData($post));
+        return view('adminflow-cms::themes.shared.comments', $this->threadData($post));
     }
 
     /**
@@ -64,7 +64,7 @@ final class PublicCommentController extends Controller
                 $message,
                 'success',
                 ['commentsSaved' => ['postId' => $post->id]],
-                content: view('adminflow-cms::comments.thread', $this->threadData($post))->render(),
+                content: view('adminflow-cms::themes.shared.comments', $this->threadData($post))->render(),
             );
         }
 
@@ -93,7 +93,7 @@ final class PublicCommentController extends Controller
     ): Response|RedirectResponse {
         if ($request->hasHeader('HX-Request')) {
             return HtmxResponse::validation(
-                'adminflow-cms::comments.thread',
+                'adminflow-cms::themes.shared.comments',
                 $this->threadData($post),
                 $exception,
                 $request,
