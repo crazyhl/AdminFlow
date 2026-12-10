@@ -24,16 +24,19 @@ final class SiteManagementTest extends TestCase
         $this->post(route('admin.cms.navigation.store'), [])->assertForbidden();
 
         $this->actingAs($this->user(Role::SUPER_ADMIN), 'admin');
-        $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('站点名称');
+        $this->assertFalse(SiteSettings::current()->comments_auto_approve);
+        $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('站点名称')->assertSee('评论自动通过');
         $this->patch(route('admin.cms.settings.update'), [
             'site_name' => '开发手记',
             'site_description' => '记录开发',
             'seo_title' => '开发手记 SEO',
             'seo_description' => '开发和迁移',
+            'comments_auto_approve' => '1',
             'id' => 2,
         ])->assertRedirect(route('admin.cms.settings.edit'));
         $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('开发手记 SEO');
         $this->assertDatabaseCount('cms_site_settings', 1);
+        $this->assertTrue(SiteSettings::current()->fresh()->comments_auto_approve);
 
         $this
             ->withHeader('HX-Request', 'true')

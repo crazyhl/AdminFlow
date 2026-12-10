@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $site_description
  * @property string|null $seo_title
  * @property string|null $seo_description
+ * @property bool $comments_auto_approve
  */
 final class SiteSettings extends Model
 {
@@ -19,7 +20,13 @@ final class SiteSettings extends Model
     protected $table = 'cms_site_settings';
 
     /** @var list<string> */
-    protected $fillable = ['site_name', 'site_description', 'seo_title', 'seo_description'];
+    protected $fillable = ['site_name', 'site_description', 'seo_title', 'seo_description', 'comments_auto_approve'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['comments_auto_approve' => 'boolean'];
+    }
 
     public static function current(): self
     {

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use AdminFlow\CMS\Enums\CommentStatus;
 use AdminFlow\CMS\Models\Comment;
 use AdminFlow\CMS\Models\Post;
+use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\Core\Enums\Role;
 use AdminFlow\Core\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +37,24 @@ final class PublicCommentTest extends TestCase
         $this->assertSame('guest@example.test', $comment->email);
         $this->assertNull($comment->user_id);
         $this->assertFalse($comment->is_admin);
+    }
+
+    public function test_auto_approve_setting_publishes_new_guest_comment_immediately(): void
+    {
+        $post = $this->makePost(['slug' => 'auto-approved-comment-post']);
+        SiteSettings::current()->update(['comments_auto_approve' => true]);
+
+        $this->post(route('cms.comments.store', $post->slug), [
+            'nickname' => '自动通过访客',
+            'email' => 'auto-approved@example.test',
+            'body' => '自动通过评论正文',
+        ])->assertRedirect();
+
+        $comment = Comment::query()->sole();
+        $this->assertSame(CommentStatus::APPROVED, $comment->status);
+        $this->assertNotNull($comment->approved_at);
+
+        $this->get(route('cms.comments.index', $post->slug))->assertOk()->assertSee('自动通过评论正文');
     }
 
     public function test_draft_closed_and_invalid_parent_submissions_are_rejected(): void

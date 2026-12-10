@@ -34,6 +34,7 @@ final class SiteSettingsController extends Controller
                     'site_description' => ['nullable', 'string', 'max:200'],
                     'seo_title' => ['nullable', 'string', 'max:120'],
                     'seo_description' => ['nullable', 'string', 'max:250'],
+                    'comments_auto_approve' => ['nullable', 'boolean'],
                 ],
                 [],
                 [
@@ -41,10 +42,11 @@ final class SiteSettingsController extends Controller
                     'site_description' => '站点简介',
                     'seo_title' => '默认 SEO 标题',
                     'seo_description' => '默认 SEO 描述',
+                    'comments_auto_approve' => '评论自动通过',
                 ],
             );
         } catch (ValidationException $exception) {
-            $fields = ['site_name', 'site_description', 'seo_title', 'seo_description'];
+            $fields = ['site_name', 'site_description', 'seo_title', 'seo_description', 'comments_auto_approve'];
             if ($request->hasHeader('HX-Request')) {
                 return HtmxResponse::validation(
                     'adminflow-cms::site.settings-form',
@@ -59,6 +61,8 @@ final class SiteSettingsController extends Controller
 
             return redirect()->route('admin.cms.settings.edit')->withErrors($exception->errors());
         }
+
+        $fields['comments_auto_approve'] = (bool) ($fields['comments_auto_approve'] ?? false);
 
         $settings = DB::transaction(static function () use ($fields): SiteSettings {
             $settings = SiteSettings::query()->lockForUpdate()->findOrFail(SiteSettings::SITE_ID);

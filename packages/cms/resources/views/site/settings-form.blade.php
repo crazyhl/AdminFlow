@@ -32,6 +32,26 @@
                 </div>
             </div>
         @endforeach
+        @php($autoApprove = old('comments_auto_approve', $settings->comments_auto_approve))
+        <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 p-5 border-b border-stone-200 dark:border-stone-800">
+            <h2 class="text-xs font-semibold">评论</h2>
+            <div>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="hidden" name="comments_auto_approve" value="0">
+                    <span class="relative flex items-center justify-center">
+                        <input type="checkbox" id="comments_auto_approve" name="comments_auto_approve" value="1" {{ $autoApprove ? 'checked' : '' }} class="peer appearance-none w-4 h-4 rounded-sm border border-stone-300 dark:border-stone-600 bg-white dark:bg-[#191919] checked:bg-stone-900 dark:checked:bg-stone-100 checked:border-stone-900 dark:checked:border-stone-100 focus:outline-none focus:ring-1 focus:ring-stone-400 transition-colors cursor-pointer">
+                        <svg class="absolute w-2.5 h-2.5 text-white dark:text-stone-900 pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
+                            <path fill-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <span class="text-xs font-medium text-stone-700 dark:text-stone-300">评论自动通过</span>
+                </label>
+                <p class="mt-2 text-xs text-stone-500 dark:text-stone-400">开启后，访客提交的评论将直接公开，无需人工审核。</p>
+                @error('comments_auto_approve')
+                    <p role="alert" class="mt-1 text-xs text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
         <div class="flex justify-end bg-stone-50 dark:bg-stone-900/40 px-5 py-3">
             <button type="submit" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 text-stone-100 dark:text-stone-900 text-xs font-medium hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors shadow-xs">保存设置</button>
         </div>

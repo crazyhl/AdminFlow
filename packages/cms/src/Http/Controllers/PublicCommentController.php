@@ -2,6 +2,7 @@
 
 namespace AdminFlow\CMS\Http\Controllers;
 
+use AdminFlow\CMS\Enums\CommentStatus;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Services\CommentService;
 use AdminFlow\Core\Http\Responses\HtmxResponse;
@@ -56,7 +57,7 @@ final class PublicCommentController extends Controller
             return $this->validationResponse($request, $post, $exception);
         }
 
-        $message = '评论已提交，审核通过后展示。';
+        $message = $comment->status === CommentStatus::APPROVED ? '评论已发布。' : '评论已提交，审核通过后展示。';
 
         if ($request->hasHeader('HX-Request')) {
             return HtmxResponse::toast(

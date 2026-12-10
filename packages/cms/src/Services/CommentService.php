@@ -5,6 +5,7 @@ namespace AdminFlow\CMS\Services;
 use AdminFlow\CMS\Enums\CommentStatus;
 use AdminFlow\CMS\Models\Comment;
 use AdminFlow\CMS\Models\Post;
+use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\Core\Models\User;
 use AdminFlow\Core\Services\AuditLogger;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -54,6 +55,9 @@ final class CommentService
             $rootId = $parent->root_id ?? $parent->id;
         }
 
+        $autoApprove = (int) SiteSettings::current()->comments_auto_approve;
+        $status = [CommentStatus::PENDING, CommentStatus::APPROVED][$autoApprove];
+
         return Comment::query()->create([
             'post_id' => $post->id,
             'parent_id' => $parent?->id,
@@ -63,9 +67,9 @@ final class CommentService
             'nickname' => trim((string) $data['nickname']),
             'email' => filled($data['email'] ?? null) ? mb_strtolower(trim((string) $data['email'])) : null,
             'body' => $body,
-            'status' => CommentStatus::PENDING,
+            'status' => $status,
             'ip_address' => $ip,
-            'approved_at' => null,
+            'approved_at' => [null, now()][$autoApprove],
         ]);
     }
 
