@@ -1,5 +1,6 @@
 <?php
 
+use AdminFlow\CMS\Http\Controllers\CommentController;
 use AdminFlow\CMS\Http\Controllers\MediaController;
 use AdminFlow\CMS\Http\Controllers\NavigationController;
 use AdminFlow\CMS\Http\Controllers\PostController;
@@ -70,5 +71,14 @@ Route::prefix('admin/cms')
                 Route::post('/{post}/toggle-publish', [PostController::class, 'togglePublish'])->name('toggle-publish');
                 Route::get('/{post}/preview', [PostController::class, 'preview'])->name('preview');
                 Route::post('/preview-render', [PostController::class, 'previewRender'])->name('preview-render');
+            });
+
+        Route::prefix('comments')
+            ->name('comments.')
+            ->group(static function (): void {
+                Route::get('/', [CommentController::class, 'index'])->name('index');
+                Route::patch('/{comment}/status', [CommentController::class, 'status'])->name('status');
+                Route::post('/{comment}/reply', [CommentController::class, 'reply'])->name('reply');
+                Route::delete('/{comment}', [CommentController::class, 'destroy'])->name('destroy');
             });
     });

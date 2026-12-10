@@ -3,8 +3,11 @@
 namespace AdminFlow\CMS\Providers;
 
 use AdminFlow\CMS\Commands\BackfillMediaHashes;
+use AdminFlow\CMS\Models\Comment;
 use AdminFlow\CMS\Models\Post;
+use AdminFlow\CMS\Policies\CommentPolicy;
 use AdminFlow\CMS\Policies\PostPolicy;
+use AdminFlow\CMS\Services\CommentService;
 use AdminFlow\CMS\Services\MarkdownService;
 use AdminFlow\CMS\Services\PostAuthorSafety;
 use AdminFlow\CMS\Services\PostDataResolver;
@@ -17,6 +20,7 @@ use AdminFlow\Core\Services\PermissionRegistry;
 use AdminFlow\Core\Services\UserService;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class CmsServiceProvider extends ServiceProvider
@@ -28,6 +32,7 @@ class CmsServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../../config/adminflow-cms.php', 'adminflow-cms');
         $this->app->singleton(MarkdownService::class, static fn() => new MarkdownService());
+        $this->app->singleton(CommentService::class, static fn() => new CommentService());
         $this->app->singleton(PostDataResolver::class, static fn() => new PostDataResolver());
         $this->app->singleton(PostSlugService::class, static fn() => new PostSlugService());
         $this->app->singleton(
@@ -47,6 +52,7 @@ class CmsServiceProvider extends ServiceProvider
     {
         // 注册授权策略
         Gate::policy(Post::class, PostPolicy::class);
+        Gate::policy(Comment::class, CommentPolicy::class);
         Gate::define(
             'cms.media.view',
             static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.posts.edit'),
@@ -94,6 +100,15 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.posts.*',
                 'icon' => 'bi-pen',
                 'permission' => 'cms.posts.view',
+                'order' => 10,
+            ]);
+            $navRegistry->registerItem('cms', [
+                'title' => '评论审核',
+                'route' => 'admin.cms.comments.index',
+                'active' => 'admin.cms.comments.*',
+                'icon' => 'bi-chat-dots',
+                'permission' => 'cms.comments.moderate',
+                'order' => 20,
             ]);
             $navRegistry->registerItem('cms', [
                 'title' => '分类与标签',
@@ -101,6 +116,7 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.taxonomy.*',
                 'icon' => 'bi-tags',
                 'permission' => 'cms.posts.view',
+                'order' => 30,
             ]);
             $navRegistry->registerItem('cms', [
                 'title' => '媒体库',
@@ -108,6 +124,7 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.media.*',
                 'icon' => 'bi-images',
                 'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.media.view'),
+                'order' => 40,
             ]);
             $navRegistry->registerItem('cms', [
                 'title' => '站点设置',
@@ -115,6 +132,7 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.settings.*',
                 'icon' => 'bi-gear',
                 'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.site.manage'),
+                'order' => 60,
             ]);
             $navRegistry->registerItem('cms', [
                 'title' => '导航管理',
@@ -122,12 +140,20 @@ class CmsServiceProvider extends ServiceProvider
                 'active' => 'admin.cms.navigation.*',
                 'icon' => 'bi-list-ul',
                 'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.site.manage'),
+                'order' => 50,
             ]);
         }
 
         if ($this->app->runningInConsole()) {
             $this->commands([BackfillMediaHashes::class]);
         }
+
+        View::composer('adminflow-core::dashboard', static function (\Illuminate\View\View $view): void {
+            $view->with([
+                'cmsPostStats' => app(PostService::class)->getStatistics(),
+                'cmsCommentStats' => app(CommentService::class)->statistics(),
+            ]);
+        });
 
         // 自动加载 CMS 数据表迁移
         $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
@@ -136,6 +162,11 @@ class CmsServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'adminflow-cms');
 
         $this->loadRoutesFrom(__DIR__ . '/../../routes/media.php');
+
+        // 加载 CMS 前台公开路由
+        if (file_exists(__DIR__ . '/../../routes/public.php')) {
+            $this->loadRoutesFrom(__DIR__ . '/../../routes/public.php');
+        }
 
         // 加载 CMS 后台路由
         if (file_exists(__DIR__ . '/../../routes/admin.php')) {

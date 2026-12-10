@@ -16,8 +16,10 @@
 
     <!-- 扁平数字指标 (全宽横向自适应排印) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <x-admin::stat-card label="已沉淀文章" value="42" subtext="38 篇已发布 · 4 篇草稿" color="stone" />
-        <x-admin::stat-card label="待审核评论" value="7" subtext="三层树形嵌套 · 防 XSS 注入" color="amber" />
+        <x-admin::stat-card label="已沉淀文章" :value="$cmsPostStats['total'] ?? 0"
+            :subtext="($cmsPostStats['published'] ?? 0) . ' 篇已发布 · ' . ($cmsPostStats['draft'] ?? 0) . ' 篇草稿'" color="stone" />
+        <x-admin::stat-card label="待审核评论" :value="$cmsCommentStats['pending'] ?? 0"
+            :subtext="($cmsCommentStats['approved'] ?? 0) . ' 条已公开 · ' . ($cmsCommentStats['spam'] ?? 0) . ' 条垃圾'" color="amber" />
         <x-admin::stat-card label="媒体库占用" value="1.2 GB" subtext="186 张高清图床资源" color="stone" />
         @can('viewAny', \AdminFlow\Core\Models\AuditLog::class)
             <x-admin::stat-card label="累计操作审计" :value="$stats['audit_count'] ?? 0" subtext="敏感口令强制脱敏落库" color="emerald" />

@@ -190,7 +190,7 @@ document.addEventListener('showToast', (event) => {
     }
 });
 
-for (const [saved, refresh] of [['taxonomySaved', 'taxonomyRefresh'], ['navigationSaved', 'navigationRefresh'], ['mediaSaved', 'mediaRefresh']]) {
+for (const [saved, refresh] of [['taxonomySaved', 'taxonomyRefresh'], ['navigationSaved', 'navigationRefresh'], ['mediaSaved', 'mediaRefresh'], ['commentsSaved', 'commentsRefresh']]) {
     document.addEventListener(saved, async (event) => {
         const id = event.detail.overlay;
         const overlay = id && document.getElementById(id);

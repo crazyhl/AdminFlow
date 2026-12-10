@@ -188,6 +188,26 @@ class AuditLog extends Model
                 'label' => '审核访客评论',
                 'desc' => '批准通过、标记垃圾或删除评论',
             ],
+            'cms.comments.approve' => [
+                'module' => '创作工坊',
+                'label' => '通过评论',
+                'desc' => '审核通过访客评论并公开显示',
+            ],
+            'cms.comments.spam' => [
+                'module' => '创作工坊',
+                'label' => '标记垃圾评论',
+                'desc' => '将评论移入垃圾队列，不再公开显示',
+            ],
+            'cms.comments.delete' => [
+                'module' => '创作工坊',
+                'label' => '删除评论',
+                'desc' => '清除评论正文与公开个人信息，保留占位与子回复',
+            ],
+            'cms.comments.reply' => [
+                'module' => '创作工坊',
+                'label' => '博主回复评论',
+                'desc' => '以管理员身份公开回复评论',
+            ],
             'cms.import.batch' => [
                 'module' => '创作工坊',
                 'label' => 'Hugo博客迁移',

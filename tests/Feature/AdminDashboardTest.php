@@ -46,6 +46,8 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('theme-btn-system');
         $response->assertSee('toggleSidebarMini');
         $response->assertSee('hs-application-sidebar');
+        $response->assertViewHas('cmsPostStats', static fn(array $stats): bool => isset($stats['total']));
+        $response->assertViewHas('cmsCommentStats', static fn(array $stats): bool => isset($stats['pending']));
     }
 
     /**
@@ -100,6 +102,14 @@ class AdminDashboardTest extends TestCase
             'Markdown 文章写作',
         ]);
         $response->assertSee(route('admin.cms.posts.index'));
+        $response->assertSeeInOrder([
+            'Markdown 文章写作',
+            '评论审核',
+            '分类与标签',
+            '媒体库',
+            '导航管理',
+            '站点设置',
+        ]);
     }
 
     public function test_guest_calling_navigation_registry_directly_is_denied_for_protected_items(): void

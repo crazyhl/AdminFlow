@@ -1,5 +1,6 @@
 @php
     $inModal = $inModal ?? false;
+    $allowEmpty = $allowEmpty ?? true;
     $config = [
         'placeholder' => $placeholder,
         'optionAllowEmptyOption' => !($multiple ?? false),
@@ -26,9 +27,9 @@
 @endphp
 <select id="{{ $id }}" name="{{ $name }}" class="hidden" @if($multiple ?? false) multiple @endif
         aria-label="{{ $placeholder }}" data-hs-select="{{ json_encode($config, JSON_THROW_ON_ERROR) }}">
-    @unless($multiple ?? false)
+    @if($allowEmpty && !($multiple ?? false))
         <option value="">{{ $placeholder }}</option>
-    @endunless
+    @endif
     @foreach($options as $value => $option)
         <option value="{{ $value }}" @selected(in_array((string) $value, (array) $selected))>{{ $option }}</option>
     @endforeach
