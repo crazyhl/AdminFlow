@@ -88,12 +88,18 @@ final class TaxonomyController extends Controller
         try {
             $fields = $request->validate([
                 'name' => ['required', 'string', 'max:60'],
-                'slug' => ['required', 'string', 'max:72', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $unique],
+                'slug' => [
+                    'required',
+                    'string',
+                    'max:72',
+                    'regex:/^(?!.*\p{Lu})[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*$/u',
+                    $unique,
+                ],
             ], [
                 'name.required' => '请输入名称。',
                 'name.max' => '名称最多 60 个字符。',
                 'slug.required' => '请输入标识。',
-                'slug.regex' => '标识只能使用小写英文字母、数字和连字符。',
+                'slug.regex' => '标识只能使用小写字母、中文、数字、下划线和连字符。',
                 'slug.max' => '标识最多 72 个字符。',
                 'slug.unique' => '该标识已存在，请更换。',
             ]);

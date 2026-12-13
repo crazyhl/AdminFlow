@@ -1,6 +1,7 @@
 <?php
 
 use AdminFlow\CMS\Http\Controllers\CommentController;
+use AdminFlow\CMS\Http\Controllers\ImportController;
 use AdminFlow\CMS\Http\Controllers\MediaController;
 use AdminFlow\CMS\Http\Controllers\NavigationController;
 use AdminFlow\CMS\Http\Controllers\PostController;
@@ -25,6 +26,13 @@ Route::prefix('admin/cms')
         Route::get('taxonomy', [TaxonomyController::class, 'index'])->defaults('kind', 'category')->name(
             'taxonomy.home',
         );
+
+        Route::prefix('imports')
+            ->name('imports.')
+            ->group(static function (): void {
+                Route::get('/', [ImportController::class, 'index'])->name('index');
+                Route::get('/{batch}', [ImportController::class, 'show'])->whereNumber('batch')->name('show');
+            });
 
         Route::prefix('taxonomy/{kind}')
             ->where(['kind' => 'category|tag'])

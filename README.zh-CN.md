@@ -88,7 +88,7 @@ adminflow/
 - [x] 后台 Dashboard 首页、单次聚合统计卡片与脱敏审计日志流水查看。
 - [x] 插件化权限解耦机制（PermissionRegistry 服务中心与随版本显式加载）。
 - [ ] 完整 CMS 插件：Markdown 写作与安全渲染、本地媒体库、评论嵌套与审核。
-- [ ] 个人 Hugo 历史博客数据导入与 301 链接映射。
+- [x] Hugo 历史博客导入，支持分类与标签映射、批次报告。运行 `php artisan cms:import-hugo /path/to/hugo` 预检，加 `--apply` 执行导入。源目录须能被 PHP 运行环境读取。
 - [ ] 备份与恢复演练、FrankenPHP 部署适配。
 
 ### 第二阶段（P2）：效率工具与业务扩展

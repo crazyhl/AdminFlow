@@ -171,6 +171,29 @@ final class TaxonomyTest extends TestCase
             ->assertHeader('HX-Replace-Url', route('admin.cms.taxonomy.index', ['kind' => 'category']));
     }
 
+    public function test_chinese_slugs_are_accepted_but_unsafe_slugs_are_rejected(): void
+    {
+        $this->actingAs($this->user(Role::EDITOR), 'admin');
+        $this->post(route('admin.cms.taxonomy.store', 'category'), [
+            'name' => '运维',
+            'slug' => '运维',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('cms_terms', ['kind' => 'category', 'slug' => '运维']);
+
+        $this->post(route('admin.cms.taxonomy.store', 'tag'), [
+            'name' => '客户端',
+            'slug' => '客户端',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('cms_terms', ['kind' => 'tag', 'slug' => '客户端']);
+
+        foreach (['../etc', 'a/b', 'INVALID_SLUG', '有 空格'] as $bad) {
+            $this->post(route('admin.cms.taxonomy.store', 'tag'), [
+                'name' => '非法',
+                'slug' => $bad,
+            ])->assertSessionHasErrors('slug');
+        }
+    }
+
     private function user(Role $role): User
     {
         return User::query()->create([

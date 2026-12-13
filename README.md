@@ -86,7 +86,7 @@ adminflow/
 - [x] Admin dashboard layout, single-query aggregated metric cards & sanitized audit logging.
 - [x] Plugin boundary & permission decoupling (PermissionRegistry service & explicit provider loading).
 - [ ] CMS plugin: Markdown editor, safe rendering, local media library, nested comments.
-- [ ] Hugo blog data import and 301 URL redirect support.
+- [x] Hugo blog import with taxonomy mapping and batch reports. Run `php artisan cms:import-hugo /path/to/hugo` to preview, and add `--apply` to import. The source directory must be accessible to the PHP runtime.
 - [ ] Backup/restore drill and FrankenPHP deployment verification.
 
 ### Phase 2: Tooling & Extensions
