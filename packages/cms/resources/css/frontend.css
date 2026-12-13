@@ -1,3 +1,5 @@
+@import "./markdown-code.css";
+
 /* Shared frontend primitives. Theme variables are provided by theme-profile.css / theme-reading.css. */
 .af-sr-only {
     position: absolute;
@@ -323,17 +325,6 @@
     font-size: 15px;
 }
 
-.post-cover {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    height: auto;
-    max-height: none;
-    object-fit: cover;
-    margin: 24px 0;
-    border: 1px solid var(--line);
-}
-
 .prose {
     color: var(--ink);
     font-size: 15px;
@@ -357,8 +348,7 @@
 .prose p,
 .prose ul,
 .prose ol,
-.prose blockquote,
-.prose pre {
+.prose blockquote {
     margin: 0 0 1.15em;
 }
 
@@ -373,24 +363,11 @@
     color: var(--muted);
 }
 
-.prose code {
+.prose :not(pre) > code {
     padding: 2px 4px;
     background: var(--soft);
     font-family: var(--mono);
     font-size: 0.88em;
-}
-
-.prose pre {
-    overflow-x: auto;
-    padding: 16px;
-    background: #1f1d1b;
-    color: #e7e5e4;
-}
-
-.prose pre code {
-    padding: 0;
-    background: transparent;
-    color: inherit;
 }
 
 .prose img {
@@ -449,16 +426,6 @@
     border: 1px solid var(--line);
     background: var(--soft);
     box-sizing: border-box;
-}
-
-.post-thumb-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--faint);
-    font-family: var(--serif);
-    font-size: 28px;
-    letter-spacing: -0.02em;
 }
 
 .entry-cover,

@@ -140,7 +140,7 @@ final class PostCoverTest extends TestCase
         $this->assertNull($post->fresh()->cover_media_id);
     }
 
-    public function test_both_themes_render_16_10_list_cover_and_empty_placeholder(): void
+    public function test_themes_use_distinct_list_cover_defaults_and_hide_detail_covers(): void
     {
         $admin = $this->admin();
         $media = $this->media('cover-list.png');
@@ -153,7 +153,7 @@ final class PostCoverTest extends TestCase
             'cover_focus_y' => 75,
             'cover_alt' => '列表封面说明',
         ]);
-        $this->publishedPost([
+        $withoutCover = $this->publishedPost([
             'title' => '无封面列表文章',
             'slug' => 'no-cover-list-post',
             'published_at' => now()->subMinute(),
@@ -165,19 +165,34 @@ final class PostCoverTest extends TestCase
             ->assertSee($media->thumbnailUrl())
             ->assertSee('object-position: 25% 75%', false)
             ->assertSee('alt="列表封面说明"', false)
-            ->assertSee('post-thumb-empty', false);
+            ->assertSee('default-cover-profile.webp')
+            ->assertDontSee('default-cover-reading.webp');
+
+        $this->get(route('cms.posts.show', $withCover))
+            ->assertOk()
+            ->assertDontSee('class="post-cover"', false)
+            ->assertDontSee($media->url());
+
+        $this->get(route('cms.posts.show', $withoutCover))
+            ->assertOk()
+            ->assertDontSee('class="post-cover"', false);
 
         SiteSettings::current()->update(['frontend_theme' => SiteSettings::THEME_READING]);
         $this->get(route('cms.home'))
             ->assertOk()
             ->assertSee($media->thumbnailUrl())
             ->assertSee('object-position: 25% 75%', false)
-            ->assertSee('post-thumb-empty', false);
+            ->assertSee('default-cover-reading.webp')
+            ->assertDontSee('default-cover-profile.webp');
 
         $this->get(route('cms.posts.show', $withCover))
             ->assertOk()
-            ->assertSee($media->url())
-            ->assertSee('object-position: 25% 75%', false);
+            ->assertDontSee('class="post-cover"', false)
+            ->assertDontSee($media->url());
+
+        $this->get(route('cms.posts.show', $withoutCover))
+            ->assertOk()
+            ->assertDontSee('class="post-cover"', false);
 
         $this->get(route('cms.home'))
             ->assertOk()

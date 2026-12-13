@@ -56,7 +56,7 @@ It doesn't try to solve every problem—it focuses on **low hosting costs, easy 
 
 ### 4. Small Core & Pluggable Architecture
 * **Minimal Core**: The core package handles only authentication, user management, preset roles, dashboard scaffolding, and shared contracts.
-* **Feature plugins**: Features live in independent local packages. The first official plugin is a CMS for Markdown writing, media storage, and comments. Additional modules (payment, custom business tools) plug in cleanly.
+* **Feature plugins**: Features live in independent local packages. The first official plugin is a CMS for Markdown writing, media storage, comments, and two public frontend themes. Additional modules (payment, custom business tools) plug in cleanly.
 * **Single-instance isolation**: Built for dedicated per-client instances and independent databases, making backups, updates, and customer customizations safe and clean.
 
 ---
@@ -67,7 +67,7 @@ It doesn't try to solve every problem—it focuses on **low hosting costs, easy 
 adminflow/
 ├── packages/
 │   ├── core/             # Core package: Auth, user CRUD, roles, dashboard, audit logs
-│   ├── cms/              # Official CMS plugin: Posts, media library, comments, SEO
+│   ├── cms/              # Official CMS plugin: posts, media, comments, themes, SEO
 │   ├── payment/          # (Planned) Unified payment module: WeChat, Alipay, Stripe
 │   └── course/           # (Planned) Content paywall & subscription plugin
 ├── resources/            # Global templates and frontend assets
@@ -85,9 +85,11 @@ adminflow/
 - [x] htmx integration for reactive interactions (seamless form swaps, 422 in-modal error rendering, global toast triggers).
 - [x] Admin dashboard layout, single-query aggregated metric cards & sanitized audit logging.
 - [x] Plugin boundary & permission decoupling (PermissionRegistry service & explicit provider loading).
-- [ ] CMS plugin: Markdown editor, safe rendering, local media library, nested comments.
+- [x] CMS plugin: Markdown editor, safe rendering, local media library, nested comments, comment moderation, and site settings.
+- [x] Public frontend: Profile Rail and Reading Room themes, RSS, sitemap, numbered pagination, navigation, and responsive media covers with focal-point cropping.
 - [x] Hugo blog import with taxonomy mapping and batch reports. Run `php artisan cms:import-hugo /path/to/hugo` to preview, and add `--apply` to import. The source directory must be accessible to the PHP runtime.
-- [ ] Backup/restore drill and FrankenPHP deployment verification.
+- [x] Local Sail acceptance and backup/restore drill. See the [local delivery and recovery guide](docs/p1-10-local-delivery.md) (Chinese).
+- [ ] FrankenPHP deployment verification.
 
 ### Phase 2: Tooling & Extensions
 - [ ] **Visual Code Generator**: An intuitive Web UI to inspect MySQL tables, configure form inputs, and generate clean CRUD code blocks for fast custom project delivery.

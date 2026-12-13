@@ -22,10 +22,6 @@
             @endif
         </header>
 
-        @if($post->coverUrl())
-            <img class="post-cover" src="{{ $post->coverUrl() }}" alt="{{ $post->coverAlt() }}" style="object-position: {{ $post->coverPosition() }}">
-        @endif
-
         <div class="prose">
             {!! $post->body_html !!}
         </div>

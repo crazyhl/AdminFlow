@@ -51,13 +51,16 @@ hljs.registerLanguage('ini', ini);
 
 export function highlightAllCodeBlocks(container = document) {
     container.querySelectorAll('pre code').forEach((block) => {
-        hljs.highlightElement(block);
+        if (!block.dataset.highlighted) {
+            hljs.highlightElement(block);
+        }
         const pre = block.parentElement;
         if (pre && !pre.querySelector('.code-line-numbers')) {
             const lines = (block.textContent || '').split('\n');
             const lineCount = lines.length > 1 && lines[lines.length - 1] === '' ? lines.length - 1 : lines.length;
             const gutter = document.createElement('div');
             gutter.className = 'code-line-numbers';
+            gutter.setAttribute('aria-hidden', 'true');
             let nums = '';
             for (let i = 1; i <= lineCount; i++) {
                 nums += `<div>${i}</div>`;
@@ -65,7 +68,35 @@ export function highlightAllCodeBlocks(container = document) {
             gutter.innerHTML = nums;
             pre.insertBefore(gutter, block);
         }
+        if (pre && !pre.parentElement?.classList.contains('markdown-code-block')) {
+            addCopyButton(pre, block);
+        }
     });
+}
+
+function addCopyButton(pre, code) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'markdown-code-block';
+    const button = document.createElement('button');
+    button.className = 'btn-copy-code';
+    button.type = 'button';
+    button.textContent = '复制代码';
+    button.setAttribute('aria-live', 'polite');
+
+    let resetTimer;
+    button.addEventListener('click', async () => {
+        window.clearTimeout(resetTimer);
+        try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = '已复制';
+        } catch {
+            button.textContent = '复制失败';
+        }
+        resetTimer = window.setTimeout(() => { button.textContent = '复制代码'; }, 1500);
+    });
+
+    pre.before(wrapper);
+    wrapper.append(pre, button);
 }
 
 export default hljs;

@@ -118,23 +118,6 @@ export function initPostEditor(wrapper) {
     function applyCodeEnhancements() {
         if (!preview) return;
         highlightAllCodeBlocks(preview);
-
-        preview.querySelectorAll('pre').forEach((pre) => {
-            if (pre.querySelector('.btn-copy-code')) return;
-            pre.classList.add('relative', 'group');
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn-copy-code absolute top-3 right-3 px-2 py-0.5 rounded text-[10px] bg-stone-800/90 text-stone-300 opacity-0 group-hover:opacity-100 transition-opacity z-10';
-            btn.innerText = 'Copy';
-            btn.onclick = () => {
-                const code = pre.querySelector('code')?.innerText || '';
-                navigator.clipboard.writeText(code).then(() => {
-                    btn.innerText = 'Copied!';
-                    setTimeout(() => (btn.innerText = 'Copy'), 1500);
-                });
-            };
-            pre.appendChild(btn);
-        });
     }
 
     let currentPreviewReq = 0;

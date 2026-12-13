@@ -1,4 +1,5 @@
 import htmx from 'htmx.org';
+import { highlightAllCodeBlocks } from './highlight.js';
 
 window.htmx = htmx;
 
@@ -65,3 +66,16 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
 });
 
 document.addEventListener('DOMContentLoaded', syncThemeToggle);
+
+function highlightArticleCode() {
+    document.querySelectorAll('main .prose').forEach(highlightAllCodeBlocks);
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', highlightArticleCode);
+} else {
+    highlightArticleCode();
+}
+
+window.addEventListener('load', highlightArticleCode);
+document.addEventListener('htmx:afterSwap', highlightArticleCode);
