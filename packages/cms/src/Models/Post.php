@@ -2,9 +2,9 @@
 
 namespace AdminFlow\CMS\Models;
 
-use AdminFlow\CMS\Models\Concerns\HasCover;
 use AdminFlow\CMS\Enums\PostStatus;
 use AdminFlow\CMS\Enums\PostType;
+use AdminFlow\CMS\Models\Concerns\HasCover;
 use AdminFlow\Core\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -35,6 +35,10 @@ use Illuminate\Support\Carbon;
  * @property bool $is_pinned
  * @property bool $allow_comments
  * @property int $lock_version
+ * @property string|null $source_id
+ * @property string|null $source_hash
+ * @property string|null $imported_hash
+ * @property Carbon|null $source_modified_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $author
@@ -75,6 +79,10 @@ class Post extends Model
         'is_pinned',
         'allow_comments',
         'lock_version',
+        'source_id',
+        'source_hash',
+        'imported_hash',
+        'source_modified_at',
     ];
 
     /**
@@ -94,6 +102,7 @@ class Post extends Model
             'is_pinned' => 'boolean',
             'allow_comments' => 'boolean',
             'lock_version' => 'integer',
+            'source_modified_at' => 'datetime',
         ];
     }
 

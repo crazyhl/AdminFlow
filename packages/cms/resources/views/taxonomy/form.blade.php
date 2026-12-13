@@ -23,7 +23,7 @@
             @endif
         </div>
     @endforeach
-    <p class="text-xs text-stone-600 dark:text-stone-400">标识使用小写英文字母、数字或连字符，并在同一类型内唯一。</p>
+    <p class="text-xs text-stone-600 dark:text-stone-400">标识使用小写字母、中文、数字、下划线或连字符，并在同一类型内唯一。</p>
     <div class="flex justify-end gap-2">
         <button type="button" data-hs-overlay="#taxonomy-form-{{ $formKey }}"
                 class="inline-flex h-8 items-center px-3 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-medium">取消</button>

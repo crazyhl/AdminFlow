@@ -82,6 +82,12 @@ final class MediaService
         return ['image' => $image, 'reused' => false];
     }
 
+    /** @return array{image: MediaImage, reused: bool} */
+    public function importFile(string $path): array
+    {
+        return $this->upload(new UploadedFile($path, basename($path), null, null, true));
+    }
+
     private function saveUpload(MediaImage $image): void
     {
         DB::transaction(static function () use ($image): void {

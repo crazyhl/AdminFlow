@@ -12,4 +12,63 @@ return [
         'max_pixels' => 12_000_000,
         'thumbnail_edge' => 320,
     ],
+
+    'import' => [
+        // Hugo 源目录；仅在执行 cms:import-hugo 时读取。
+        'source_path' => env('CMS_HUGO_PATH'),
+        'summary_length' => 150,
+
+        // 原始分类（小写）→ 目标分类名称。
+        'category_map' => [
+            'php' => 'PHP',
+            '生活' => '生活',
+            '影视' => '生活',
+            '运维' => '运维',
+            '技巧' => '运维',
+            'docker' => '运维',
+            'golang' => 'Golang',
+            '前端' => '前端',
+            '开发碎碎念' => '开发随笔',
+            '开发感悟' => '开发随笔',
+            '算法' => '算法',
+            'leetcode' => '算法',
+            '架构设计' => '架构设计',
+            '设计模式' => '架构设计',
+            '读书笔记' => '读书笔记',
+            'mysql' => '数据库',
+            'redis' => '数据库',
+            'java' => 'Java',
+        ],
+
+        // 原始标签 → 目标标签；未命中的标签保留原样。
+        'tag_map' => [
+            'IOC' => '依赖注入',
+            'DI' => '依赖注入',
+            'Container' => '依赖注入',
+            '容器' => '依赖注入',
+            '控制反转' => '依赖注入',
+            '依赖注入' => '依赖注入',
+            '面向切面编程' => 'AOP',
+            '归并排序' => '排序',
+            'mysql update' => 'MySQL',
+            'docker' => 'Docker',
+            'docker hub' => 'Docker',
+            'Docker hub' => 'Docker',
+            'docker-compose' => 'Docker Compose',
+            'Lomboks' => 'Lombok',
+            'lomboks' => 'Lombok',
+            'debain' => 'Debian',
+            'spl_autoload_register' => '自动加载',
+            '自动加载' => '自动加载',
+            '匿名函数' => '闭包',
+            '闭包' => '闭包',
+        ],
+
+        // 源文件（相对 content 目录）→ 目标分类，用于无分类文章。
+        'uncategorized' => [
+            'posts/20200411利用Jenkins+Github自动部署hugo博客.md' => '运维',
+            'posts/2021年01月12日 迟来的年终总结以及最近的一些思考.md' => '生活',
+            'posts/2024 年 11 月 23 日为什么软件在上线后或者添加新模块后总会发现新问题.md' => '开发随笔',
+        ],
+    ],
 ];

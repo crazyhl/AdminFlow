@@ -3,12 +3,14 @@
 namespace AdminFlow\CMS\Providers;
 
 use AdminFlow\CMS\Commands\BackfillMediaHashes;
+use AdminFlow\CMS\Commands\ImportHugo;
 use AdminFlow\CMS\Models\Comment;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Policies\CommentPolicy;
 use AdminFlow\CMS\Policies\PostPolicy;
 use AdminFlow\CMS\Services\CommentService;
 use AdminFlow\CMS\Services\FrontendService;
+use AdminFlow\CMS\Services\HugoImportService;
 use AdminFlow\CMS\Services\MarkdownService;
 use AdminFlow\CMS\Services\PostAuthorSafety;
 use AdminFlow\CMS\Services\PostDataResolver;
@@ -39,6 +41,7 @@ class CmsServiceProvider extends ServiceProvider
             static fn($app) => new FrontendService($app->make(CommentService::class)),
         );
         $this->app->singleton(PostDataResolver::class, static fn() => new PostDataResolver());
+        $this->app->singleton(HugoImportService::class);
         $this->app->singleton(PostSlugService::class, static fn() => new PostSlugService());
         $this->app->singleton(
             PostService::class,
@@ -64,6 +67,7 @@ class CmsServiceProvider extends ServiceProvider
         );
         Gate::define('cms.media.upload', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define('cms.site.manage', static fn(User $user): bool => $user->isSuperAdmin());
+        Gate::define('cms.import.view', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define(
             'cms.taxonomy.manage',
             static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.taxonomy.manage'),
@@ -132,6 +136,14 @@ class CmsServiceProvider extends ServiceProvider
                 'order' => 40,
             ]);
             $navRegistry->registerItem('cms', [
+                'title' => 'Hugo 导入',
+                'route' => 'admin.cms.imports.index',
+                'active' => 'admin.cms.imports.*',
+                'icon' => 'bi-cloud-arrow-down',
+                'permission' => static fn(User $user): bool => Gate::forUser($user)->allows('cms.import.view'),
+                'order' => 70,
+            ]);
+            $navRegistry->registerItem('cms', [
                 'title' => '站点设置',
                 'route' => 'admin.cms.settings.edit',
                 'active' => 'admin.cms.settings.*',
@@ -150,7 +162,10 @@ class CmsServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([BackfillMediaHashes::class]);
+            $this->commands([
+                BackfillMediaHashes::class,
+                ImportHugo::class,
+            ]);
         }
 
         View::composer('adminflow-core::dashboard', static function (\Illuminate\View\View $view): void {
