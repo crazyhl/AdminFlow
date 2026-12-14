@@ -35,7 +35,7 @@ final class MediaController
         $selection = $request->query('selected');
         $selected = (Str::isUuid($selection) ? $images->firstWhere('id', $selection) : null) ?? $images->first();
         $query['page'] = $images->currentPage() > 1 ? $images->currentPage() : null;
-        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $isPartial = $request->isHtmxPartial();
         $data = [
             'images' => $images,
             'counts' => $references->referenceCounts($images),
@@ -74,7 +74,7 @@ final class MediaController
     {
         Gate::authorize('cms.media.view');
         $file = MediaImage::query()->findOrFail($image);
-        $partial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $partial = $request->isHtmxPartial();
 
         return view($partial ? 'adminflow-cms::media.details' : 'adminflow-cms::media.show', [
             'image' => $file,
@@ -98,7 +98,7 @@ final class MediaController
             ]);
             ['image' => $image, 'reused' => $reused] = $media->upload($request->file('image'));
         } catch (ValidationException $exception) {
-            if (!$request->expectsJson() && $request->hasHeader('HX-Request')) {
+            if (!$request->expectsJson() && $request->isHtmx()) {
                 return response()->view(
                     'adminflow-cms::media.upload-error',
                     [
@@ -122,7 +122,7 @@ final class MediaController
                 $reused ? 200 : 201,
             );
         }
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: ['mediaSaved' => [
                 'overlay' => $request->input('source') === 'grid' ? 'media-upload-modal' : null,
             ]])->header('HX-Reswap', 'none');
@@ -137,7 +137,7 @@ final class MediaController
         $cleaned = $media->delete($image);
         $message = $cleaned ? '图片已删除' : '公开链接已停用，清理存储文件失败，请检查系统日志。';
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, $cleaned ? 'success' : 'error', ['mediaSaved' => [
                 'overlay' => 'media-delete-' . $image,
             ]])->header('HX-Reswap', 'none');

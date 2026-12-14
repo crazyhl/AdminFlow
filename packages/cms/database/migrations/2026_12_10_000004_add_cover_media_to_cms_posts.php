@@ -8,7 +8,8 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('cms_posts', static function (Blueprint $table): void {
-            $table->foreignUuid('cover_media_id')
+            $table
+                ->foreignUuid('cover_media_id')
                 ->nullable()
                 ->after('cover_image_url')
                 ->constrained('cms_media')

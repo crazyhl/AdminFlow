@@ -122,21 +122,24 @@ class PostDataResolver
     ): array {
         $status = $this->resolveStatus($data['status'] ?? null);
 
-        return PostCoverResolver::createAttributes($data) + [
-            'user_id' => $author->id,
-            'category_id' => $data['category_id'] ?? null,
-            'title' => trim($data['title']),
-            'slug' => $this->resolveCreateSlug($data['title'], $customSlug, $slugService),
-            'summary' => $this->resolveNullableString($data['summary'] ?? null),
-            'body_markdown' => (string) ($data['body_markdown'] ?? ''),
-            'body_html' => (string) ($data['body_html'] ?? ''),
-            'type' => $this->resolveType($data['type'] ?? null),
-            'status' => $status,
-            'published_at' => $this->resolvePublishedAt($status, $data['published_at'] ?? null),
-            'is_pinned' => (bool) ($data['is_pinned'] ?? false),
-            'allow_comments' => (bool) ($data['allow_comments'] ?? true),
-            'lock_version' => 1,
-        ];
+        return (
+            PostCoverResolver::createAttributes($data)
+            + [
+                'user_id' => $author->id,
+                'category_id' => $data['category_id'] ?? null,
+                'title' => trim($data['title']),
+                'slug' => $this->resolveCreateSlug($data['title'], $customSlug, $slugService),
+                'summary' => $this->resolveNullableString($data['summary'] ?? null),
+                'body_markdown' => (string) ($data['body_markdown'] ?? ''),
+                'body_html' => (string) ($data['body_html'] ?? ''),
+                'type' => $this->resolveType($data['type'] ?? null),
+                'status' => $status,
+                'published_at' => $this->resolvePublishedAt($status, $data['published_at'] ?? null),
+                'is_pinned' => (bool) ($data['is_pinned'] ?? false),
+                'allow_comments' => (bool) ($data['allow_comments'] ?? true),
+                'lock_version' => 1,
+            ]
+        );
     }
 
     private function resolveNullableString(mixed $value): ?string

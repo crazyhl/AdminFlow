@@ -59,6 +59,23 @@ class UserControllerTest extends TestCase
         $response->assertSee('超级管理员');
     }
 
+    public function test_member_partial_includes_matching_modals_and_history_restores_full_page(): void
+    {
+        $url = route('admin.users.index', ['search' => $this->admin->name, 'layout' => 'a']);
+        $this
+            ->actingAs($this->admin, 'admin')
+            ->get($url, ['HX-Request' => 'true'])
+            ->assertOk()
+            ->assertViewIs('adminflow-core::users.partials.table')
+            ->assertSee('hs-modal-edit-user-' . $this->admin->id)
+            ->assertDontSee('成员与权限管理');
+        $this
+            ->get($url, ['HX-Request' => 'true', 'HX-History-Restore-Request' => 'true'])
+            ->assertOk()
+            ->assertViewIs('adminflow-core::users.index')
+            ->assertSee('成员与权限管理');
+    }
+
     public function test_user_filtering_by_keyword_and_role(): void
     {
         User::create([

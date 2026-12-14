@@ -56,7 +56,7 @@ final class SiteSettingsController extends Controller
                 'frontend_theme',
                 'comments_auto_approve',
             ];
-            if ($request->hasHeader('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::validation(
                     'adminflow-cms::site.settings-form',
                     ['settings' => SiteSettings::current()],
@@ -84,7 +84,7 @@ final class SiteSettingsController extends Controller
             return $settings;
         });
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast(
                 '站点设置已保存',
                 content: view('adminflow-cms::site.settings-form', ['settings' => $settings])->render(),

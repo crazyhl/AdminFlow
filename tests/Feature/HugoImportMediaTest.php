@@ -64,6 +64,7 @@ final class HugoImportMediaTest extends TestCase
             $post = Post::query()->where('source_id', 'posts/media.md')->sole();
             $media = MediaImage::query()->sole();
 
+            $this->assertDatabaseHas('cms_post_media', ['post_id' => $post->id, 'media_id' => $media->id]);
             $this->assertSame(1, $batch->stats['media']);
             $this->assertSame(1, MediaImage::query()->count());
             $this->assertStringContainsString('/media/' . $media->id, $post->body_markdown);

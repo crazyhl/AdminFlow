@@ -27,7 +27,7 @@ final class PublicCommentController extends Controller
     {
         abort_unless($post->isPublished(), 404);
 
-        return view('adminflow-cms::themes.shared.comments', $this->threadData($post));
+        return view('adminflow-cms::themes.shared.comments', $this->commentService->thread($post));
     }
 
     /**
@@ -59,31 +59,22 @@ final class PublicCommentController extends Controller
 
         $message = $comment->status === CommentStatus::APPROVED ? '评论已发布。' : '评论已提交，审核通过后展示。';
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast(
                 $message,
                 'success',
                 ['commentsSaved' => ['postId' => $post->id]],
-                content: view('adminflow-cms::themes.shared.comments', $this->threadData($post))->render(),
+                content: view('adminflow-cms::themes.shared.comments', $this->commentService->thread($post))->render(),
             );
         }
 
         return redirect()->route('cms.comments.index', $post->slug)->with('success', $message);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function threadData(Post $post): array
+    public function replies(Post $post, int $parent): View
     {
-        $thread = $this->commentService->thread($post);
-
-        return [
-            'post' => $post,
-            'roots' => $thread['roots'],
-            'tree' => $thread['tree'],
-            'canComment' => $post->allow_comments,
-        ];
+        abort_unless($post->isPublished(), 404);
+        return view('adminflow-cms::themes.shared.replies', $this->commentService->replies($post, $parent));
     }
 
     private function validationResponse(
@@ -91,10 +82,10 @@ final class PublicCommentController extends Controller
         Post $post,
         ValidationException $exception,
     ): Response|RedirectResponse {
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::validation(
                 'adminflow-cms::themes.shared.comments',
-                $this->threadData($post),
+                $this->commentService->thread($post),
                 $exception,
                 $request,
                 ['nickname', 'email', 'body', 'parent_id'],
@@ -110,7 +101,7 @@ final class PublicCommentController extends Controller
         string $field,
         string $message,
     ): Response|RedirectResponse {
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return response('', 422)->header(
                 'HX-Trigger',
                 (string) json_encode([

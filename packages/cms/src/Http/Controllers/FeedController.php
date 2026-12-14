@@ -2,8 +2,6 @@
 
 namespace AdminFlow\CMS\Http\Controllers;
 
-use AdminFlow\CMS\Enums\PostStatus;
-use AdminFlow\CMS\Enums\PostType;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Services\FrontendService;
 use Illuminate\Http\Response;
@@ -15,10 +13,8 @@ final class FeedController extends Controller
     {
         $posts = Post::query()
             ->with(['category', 'tags'])
-            ->where('status', PostStatus::PUBLISHED)
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now())
-            ->where('type', PostType::POST)
+            ->published()
+            ->posts()
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit(50)

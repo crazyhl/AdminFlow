@@ -10,83 +10,13 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <!-- 防闪烁深色模式加载脚本 (Anti-FOUC & 默认跟随系统: system / light / dark) -->
-    <script>
-        (function() {
-            const stored = localStorage.getItem('theme');
-            const theme = (stored === 'light' || stored === 'dark') ? stored : 'system';
-            const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-        })();
-
-        function getStoredTheme() {
-            const stored = localStorage.getItem('theme');
-            return (stored === 'light' || stored === 'dark') ? stored : 'system';
-        }
-
-        function applyTheme(theme) {
-            const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-            updateThemeUI(theme);
-        }
-
-        function setTheme(theme) {
-            if (theme === 'system') {
-                localStorage.removeItem('theme');
-            } else {
-                localStorage.setItem('theme', theme);
-            }
-            applyTheme(theme);
-        }
-
-        function updateThemeUI(theme) {
-            ['light', 'system', 'dark'].forEach(t => {
-                const btn = document.getElementById('theme-btn-' + t);
-                if (btn) {
-                    if (t === theme) {
-                        btn.className = 'p-1 px-1.5 rounded-md bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-sm transition-colors';
-                    } else {
-                        btn.className = 'p-1 px-1.5 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 transition-colors';
-                    }
-                }
-            });
-        }
-
-        // 监听系统深浅色偏好动态变化
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-            if (getStoredTheme() === 'system') {
-                applyTheme('system');
-            }
-        });
-
-        document.addEventListener('DOMContentLoaded', () => {
-            updateThemeUI(getStoredTheme());
-        });
-    </script>
+    @include('adminflow-core::layouts.partials.theme-script')
 </head>
 <body class="h-full flex flex-col items-center justify-center p-6 bg-[#fbfbfa] dark:bg-[#191919] text-stone-800 dark:text-stone-200 antialiased selection:bg-stone-200 dark:selection:bg-stone-700 transition-colors duration-150">
 
     <!-- 顶部右上角：主题模式三态切换 (浅色 / 跟随系统 / 深色) -->
     <div class="fixed top-6 right-6">
-        <div class="inline-flex items-center p-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700/60 text-xs">
-            <button type="button" onclick="setTheme('light')" id="theme-btn-light" class="p-1 px-1.5 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 transition-colors" title="浅色模式">
-                <i class="bi bi-sun text-xs"></i>
-            </button>
-            <button type="button" onclick="setTheme('system')" id="theme-btn-system" class="p-1 px-1.5 rounded-md bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-sm transition-colors" title="跟随系统">
-                <i class="bi bi-laptop text-xs"></i>
-            </button>
-            <button type="button" onclick="setTheme('dark')" id="theme-btn-dark" class="p-1 px-1.5 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-stone-300 transition-colors" title="深色模式">
-                <i class="bi bi-moon-stars text-xs"></i>
-            </button>
-        </div>
+        @include('adminflow-core::layouts.partials.theme-switcher')
     </div>
 
     <!-- 登录卡片 (Nordic Minimal 暖石卡片 / 暗夜黑曜岩) -->

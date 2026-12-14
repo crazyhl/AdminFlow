@@ -220,7 +220,7 @@ document.addEventListener('change', (event) => {
 
 document.addEventListener('htmx:afterRequest', (event) => {
     const { elt, successful } = event.detail;
-    if (!successful || !elt?.matches('[data-reset-post-filters]')) {
+    if (!successful || !elt?.matches('[data-reset-post-filters], [data-reset-filters]')) {
         return;
     }
 

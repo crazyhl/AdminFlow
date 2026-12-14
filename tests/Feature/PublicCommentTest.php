@@ -62,12 +62,10 @@ final class PublicCommentTest extends TestCase
         $post = $this->makePost(['slug' => 'htmx-comment-post']);
         SiteSettings::current()->update(['comments_auto_approve' => true]);
 
-        $response = $this
-            ->withHeader('HX-Request', 'true')
-            ->post(route('cms.comments.store', $post->slug), [
-                'nickname' => 'HTMX 访客',
-                'body' => '前台 HTMX 评论正文',
-            ]);
+        $response = $this->withHeader('HX-Request', 'true')->post(route('cms.comments.store', $post->slug), [
+            'nickname' => 'HTMX 访客',
+            'body' => '前台 HTMX 评论正文',
+        ]);
 
         $response->assertOk()->assertHeader('HX-Trigger');
         $response->assertSee('id="comments-section"', false)->assertSee('前台 HTMX 评论正文');
@@ -211,6 +209,57 @@ final class PublicCommentTest extends TestCase
         }
 
         $this->get(route('cms.comments.index', $post->slug))->assertOk()->assertSee('回复 @层访客2');
+    }
+
+    public function test_replies_are_bounded_paginated_and_checked_against_current_moderation(): void
+    {
+        $post = $this->makePost();
+        $base = ['post_id' => $post->id, 'nickname' => '读者', 'status' => CommentStatus::APPROVED];
+        $root = Comment::query()->create($base + ['body' => '根评论']);
+        for ($i = 1; $i <= 23; ++$i) {
+            Comment::query()->create(
+                $base
+                + [
+                    'parent_id' => $root->id,
+                    'root_id' => $root->id,
+                    'body' => "回复第{$i}条",
+                ],
+            );
+        }
+        $initial = $this
+            ->get(route('cms.comments.index', $post->slug))
+            ->assertOk()
+            ->assertSee('回复第2条')
+            ->assertDontSee('回复第3条')
+            ->assertSee('查看更多回复');
+        $url = $initial->viewData('tree')[0]['next'];
+        $more = $this
+            ->get($url)
+            ->assertOk()
+            ->assertDontSee('回复第2条')
+            ->assertSee('回复第3条')
+            ->assertSee('回复第22条')
+            ->assertDontSee('回复第23条');
+        $this->get($more->viewData('next'))->assertOk()->assertSee('回复第23条')->assertDontSee('查看更多回复');
+
+        $root->update(['status' => CommentStatus::SPAM]);
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_reply_expansion_blocks_hidden_ancestors_and_other_posts(): void
+    {
+        $post = $this->makePost(['slug' => 'reply-source']);
+        $other = $this->makePost(['slug' => 'reply-other']);
+        $fields = ['post_id' => $post->id, 'nickname' => '读者', 'status' => CommentStatus::APPROVED];
+        $root = Comment::query()->create($fields + ['body' => '根评论']);
+        $child = Comment::query()->create(
+            $fields + ['parent_id' => $root->id, 'root_id' => $root->id, 'body' => '回复'],
+        );
+        $url = route('cms.comments.replies', [$post->slug, $child->id]);
+        $this->get($url)->assertOk();
+        $this->get(route('cms.comments.replies', [$other->slug, $child->id]))->assertNotFound();
+        $root->update(['status' => CommentStatus::SPAM]);
+        $this->get($url)->assertNotFound();
     }
 
     public function test_top_level_comments_are_paginated(): void

@@ -4,10 +4,6 @@
 @section('breadcrumb', '成员列表与授权')
 
 @section('content')
-    @php
-        $currentLayout = request('layout', 'b');
-    @endphp
-
     <!-- 主体工作台布局 (支持在方案 A 全宽与方案 B 双栏之间实时切换) -->
     <div class="w-full grid grid-cols-1 {{ $currentLayout === 'b' ? 'xl:grid-cols-12' : '' }} gap-8 items-start">
         <!-- 核心数据管理区：方案 B 下占 8 列，方案 A 下全宽 12 列展开 -->
@@ -56,165 +52,10 @@
                 </div>
             </div>
 
-            <!-- 搜索与筛选表单 -->
-            <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-3">
-                <!-- 搜索输入框 -->
-                <div class="relative flex-1 min-w-[200px]">
-                    <div class="absolute inset-y-0 start-0 flex items-center pointer-events-none ps-3 text-stone-400">
-                        <i class="bi bi-search text-xs"></i>
-                    </div>
-                    <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="搜索成员姓名、登录邮箱..." class="py-1.5 ps-8 pe-3 block w-full bg-white dark:bg-[#202020] border border-stone-200/80 dark:border-stone-800 rounded-lg text-xs text-stone-800 dark:text-stone-200 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-400 dark:focus:border-stone-600 transition-colors">
-                </div>
+            @include('adminflow-core::users.partials.filters')
 
-                <!-- 角色筛选 -->
-                <select name="role" class="py-1.5 px-3 bg-white dark:bg-[#202020] border border-stone-200/80 dark:border-stone-800 rounded-lg text-xs text-stone-800 dark:text-stone-200 focus:outline-hidden focus:border-stone-400 dark:focus:border-stone-600 transition-colors">
-                    <option value="">全部预设角色</option>
-                    @foreach($roles as $role)
-                        <option value="{{ $role->value }}" {{ ($filters['role'] ?? '') === $role->value ? 'selected' : '' }}>
-                            {{ $role->label() }}
-                        </option>
-                    @endforeach
-                </select>
-
-                <!-- 状态筛选 -->
-                <select name="is_active" class="py-1.5 px-3 bg-white dark:bg-[#202020] border border-stone-200/80 dark:border-stone-800 rounded-lg text-xs text-stone-800 dark:text-stone-200 focus:outline-hidden focus:border-stone-400 dark:focus:border-stone-600 transition-colors">
-                    <option value="">全部状态</option>
-                    <option value="1" {{ ($filters['is_active'] ?? '') === '1' ? 'selected' : '' }}>启用</option>
-                    <option value="0" {{ ($filters['is_active'] ?? '') === '0' ? 'selected' : '' }}>停用</option>
-                </select>
-
-                <button type="submit" class="px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg text-xs font-medium transition-colors">
-                    筛选
-                </button>
-
-                @if(!empty($filters['search']) || !empty($filters['role']) || ($filters['is_active'] ?? '') !== '')
-                    <a href="{{ route('admin.users.index') }}" class="text-xs text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
-                        重置
-                    </a>
-                @endif
-            </form>
-
-            <!-- 成员数据表格卡片 -->
-            <div class="bg-white dark:bg-[#202020] rounded-xl border border-stone-200/70 dark:border-stone-800 shadow-[0_1px_3px_rgba(0,0,0,0.02)] overflow-hidden transition-colors duration-150 {{ $currentLayout === 'a' ? 'min-h-[460px] flex flex-col justify-between' : '' }}">
-                <div class="overflow-x-auto">
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th scope="col" class="py-3 px-4">成员信息</th>
-                                <th scope="col" class="py-3 px-4">角色分配</th>
-                                <th scope="col" class="py-3 px-4">账号状态</th>
-                                <th scope="col" class="py-3 px-4">创建时间</th>
-                                <th scope="col" class="py-3 px-4 text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($users as $user)
-                                <tr>
-                                    <!-- 成员信息 -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
-                                        <div class="flex items-center gap-3">
-                                            <div class="w-8 h-8 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center font-bold text-xs shrink-0 border border-stone-200/60 dark:border-stone-700">
-                                                {{ strtoupper(substr($user->name, 0, 1)) }}
-                                            </div>
-                                            <div>
-                                                <div class="font-medium text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                                                    <span>{{ $user->name }}</span>
-                                                    @if(auth('admin')->id() === $user->id)
-                                                        <span class="text-[10px] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 px-1 rounded">当前登录</span>
-                                                    @endif
-                                                </div>
-                                                <div class="text-[11px] text-stone-400 font-mono">{{ $user->email }}</div>
-                                            </div>
-                                        </div>
-                                    </td>
-
-                                    <!-- 角色分配 -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
-                                        @if($user->isSuperAdmin())
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-stone-900 dark:bg-stone-100 text-stone-100 dark:text-stone-900">
-                                                {{ $user->role->label() }}
-                                            </span>
-                                        @elseif($user->role === \AdminFlow\Core\Enums\Role::EDITOR)
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                                                {{ $user->role->label() }}
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400">
-                                                {{ $user->role->label() }}
-                                            </span>
-                                        @endif
-                                    </td>
-
-                                    <!-- 账号状态 -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
-                                        @if($user->is_active)
-                                            <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                <span>正常</span>
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center gap-1.5 text-stone-400 dark:text-stone-500 text-xs">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
-                                                <span>已停用</span>
-                                            </span>
-                                        @endif
-                                    </td>
-
-                                    <!-- 创建时间 -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap text-stone-400 dark:text-stone-500 font-mono text-[11px]">
-                                        {{ $user->created_at?->format('Y-m-d H:i') ?? '-' }}
-                                    </td>
-
-                                    <!-- 操作项 (完全使用自定义高保真 Modal，告别原生丑陋 confirm) -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap text-right">
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <!-- 编辑按钮 -->
-                                            @can('update', $user)
-                                                <button type="button" class="p-1 px-2 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors" data-hs-overlay="#hs-modal-edit-user-{{ $user->id }}" title="编辑成员资料">
-                                                    <i class="bi bi-pencil-square text-xs"></i>
-                                                </button>
-
-                                                <button type="button" class="p-1 px-2 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors" data-hs-overlay="#hs-modal-reset-password-{{ $user->id }}" title="重置登录密码">
-                                                    <i class="bi bi-key text-xs"></i>
-                                                </button>
-                                            @endcan
-
-                                            <!-- 启停状态切换 (触发高保真确认 Modal) -->
-                                            @can('toggleStatus', $user)
-                                                <button type="button" class="p-1 px-2 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 {{ $user->is_active ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }} transition-colors" data-hs-overlay="#hs-modal-confirm-toggle-{{ $user->id }}" title="{{ $user->is_active ? '停用账号' : '启用账号' }}">
-                                                    <i class="bi {{ $user->is_active ? 'bi-pause-circle' : 'bi-play-circle' }} text-xs"></i>
-                                                </button>
-                                            @endcan
-
-                                            <!-- 删除账号 (触发高保真危险确认 Modal) -->
-                                            @can('delete', $user)
-                                                <button type="button" class="p-1 px-2 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 transition-colors" data-hs-overlay="#hs-modal-confirm-delete-{{ $user->id }}" title="删除成员账号">
-                                                    <i class="bi bi-trash text-xs"></i>
-                                                </button>
-                                            @endcan
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="py-8 text-center text-stone-400 dark:text-stone-500 font-mono">
-                                        未查找到符合条件的成员记录
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- 分页组件 (深度适配深浅色模式) -->
-                <div class="p-3.5 px-4 admin-table-footer flex items-center justify-between font-mono text-[11px]">
-                    <span>共 {{ $users->total() }} 名系统成员</span>
-                    @if($users->hasPages())
-                        <div>{{ $users->links('adminflow-core::pagination.nordic') }}</div>
-                    @else
-                        <span>状态正常 · 实时同步</span>
-                    @endif
-                </div>
+            <div id="member-results">
+                @include('adminflow-core::users.partials.table')
             </div>
         </div>
 
@@ -296,52 +137,6 @@
         @endif
     </div>
 
-    <!-- 添加成员 Modal -->
-    <!-- 成员操作相关的所有 Modal 容器 (置于 table 外部，符合 HTML5 规范，杜绝 DOM 错乱) -->
-    @foreach($users as $user)
-        @can('update', $user)
-            <!-- 编辑成员 Modal (使用 htmx 局部提交校验) -->
-            <x-admin::modal id="hs-modal-edit-user-{{ $user->id }}" title="编辑成员资料" subtitle="更新成员姓名、登录邮箱与分配的系统角色" icon="bi-person-gear">
-                @include('adminflow-core::users.partials.edit-form', ['user' => $user, 'roles' => $roles])
-            </x-admin::modal>
-
-            <!-- 重置密码 Modal (使用 htmx 局部提交校验) -->
-            <x-admin::modal id="hs-modal-reset-password-{{ $user->id }}" title="重置登录密码" :subtitle="'正在为成员「' . $user->name . '」更新访问口令'" icon="bi-key">
-                @include('adminflow-core::users.partials.reset-password-form', ['user' => $user])
-            </x-admin::modal>
-        @endcan
-
-        <!-- 启停状态二次确认 -->
-        @can('toggleStatus', $user)
-            <x-admin::confirm-dialog
-                id="hs-modal-confirm-toggle-{{ $user->id }}"
-                :action="route('admin.users.toggle-active', $user)"
-                :title="'确认' . ($user->is_active ? '停用' : '启用') . '成员账号？'"
-                :message="'您正在操作成员「<strong>' . e($user->name) . '</strong>」。' . ($user->is_active ? '停用后该成员将无法登录后台，已建立的会话将被即时强退。' : '启用后将恢复该成员的所有后台访问与操作权限。')"
-                :confirmText="'确认' . ($user->is_active ? '停用' : '启用')"
-                :confirmColor="$user->is_active ? 'amber' : 'emerald'"
-                :icon="$user->is_active ? 'bi-pause-circle' : 'bi-play-circle'"
-            />
-        @endcan
-
-        <!-- 删除成员二次确认 -->
-        @can('delete', $user)
-            <x-admin::delete-dialog
-                id="hs-modal-confirm-delete-{{ $user->id }}"
-                :action="route('admin.users.destroy', $user)"
-                title="确认永久删除该成员？"
-                :item="$user->name"
-                confirmText="确认永久删除"
-                icon="bi-exclamation-triangle"
-            />
-        @endcan
-    @endforeach
-
-    @can('create', \AdminFlow\Core\Models\User::class)
-        <x-admin::modal id="hs-modal-create-user" title="添加系统新成员" subtitle="为协作者分配访问账号与代码预设角色" icon="bi-person-plus">
-            @include('adminflow-core::users.partials.create-form', ['roles' => $roles])
-        </x-admin::modal>
-    @endcan
 
     <!-- 客户端事件监听与即时核对 -->
     <script>

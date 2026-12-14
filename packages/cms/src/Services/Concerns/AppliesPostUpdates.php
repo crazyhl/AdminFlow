@@ -3,8 +3,8 @@
 namespace AdminFlow\CMS\Services\Concerns;
 
 use AdminFlow\CMS\Models\Post;
-use AdminFlow\CMS\Services\PostCoverResolver;
 use AdminFlow\CMS\Services\MarkdownService;
+use AdminFlow\CMS\Services\PostCoverResolver;
 use Illuminate\Validation\ValidationException;
 
 trait AppliesPostUpdates

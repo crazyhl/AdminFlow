@@ -15,6 +15,7 @@
 
     <!-- 主题与侧边栏防闪烁加载控制 -->
     @include('adminflow-core::layouts.partials.theme-script')
+    @include('adminflow-core::layouts.partials.sidebar-script')
 
     <!-- 禁用 HTMX 历史 DOM 快照缓存并清理历史残存快照，强制浏览器后退时重新经服务端鉴权 -->
     <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>

@@ -18,18 +18,40 @@ final class FrontendTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_queries_site_settings_once(): void
+    {
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $this->get(route('cms.home'))->assertOk();
+        $queries = \Illuminate\Support\Facades\DB::getQueryLog();
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $this->assertCount(1, array_filter($queries, static fn(array $row): bool => str_contains(
+            $row['query'],
+            'cms_site_settings',
+        )));
+    }
+
+    public function test_slug_batches_preserve_first_available_suffix(): void
+    {
+        foreach (['demo', 'demo-1', 'demo-2', 'demo-4'] as $slug) {
+            $this->makePost(['slug' => $slug]);
+        }
+        $this->assertSame('demo-3', app(\AdminFlow\CMS\Services\PostSlugService::class)->generate('Demo'));
+    }
+
     public function test_home_uses_default_profile_theme_and_switches_to_reading(): void
     {
         $this->makePost(['title' => '首页已发布文章']);
 
-        $this->get(route('cms.home'))
+        $this
+            ->get(route('cms.home'))
             ->assertOk()
             ->assertViewIs('adminflow-cms::themes.profile.home')
             ->assertSee('首页已发布文章');
 
         SiteSettings::current()->update(['frontend_theme' => SiteSettings::THEME_READING]);
 
-        $this->get(route('cms.home'))
+        $this
+            ->get(route('cms.home'))
             ->assertOk()
             ->assertViewIs('adminflow-cms::themes.reading.home')
             ->assertSee('首页已发布文章');
@@ -48,7 +70,12 @@ final class FrontendTest extends TestCase
             'slug' => 'newest-public-post',
             'published_at' => now()->subDay(),
         ]);
-        $this->makePost(['title' => '草稿不可见', 'slug' => 'draft-hidden-post', 'status' => 'draft', 'published_at' => null]);
+        $this->makePost([
+            'title' => '草稿不可见',
+            'slug' => 'draft-hidden-post',
+            'status' => 'draft',
+            'published_at' => null,
+        ]);
         $this->makePost(['title' => '撤回不可见', 'slug' => 'archived-hidden-post', 'status' => 'archived']);
         $this->makePost([
             'title' => '未来文章不可见',
@@ -89,7 +116,8 @@ final class FrontendTest extends TestCase
             'cover_image_url' => 'https://example.test/cover.jpg',
         ]);
 
-        $this->get(route('cms.home'))
+        $this
+            ->get(route('cms.home'))
             ->assertOk()
             ->assertSee('https://example.test/cover.jpg')
             ->assertSee('cover-media', false)
@@ -107,10 +135,7 @@ final class FrontendTest extends TestCase
         }
 
         $first = $this->get(route('cms.home'))->assertOk();
-        $first
-            ->assertSee('aria-current="page"', false)
-            ->assertSee('?page=2', false)
-            ->assertSee('下一页');
+        $first->assertSee('aria-current="page"', false)->assertSee('?page=2', false)->assertSee('下一页');
 
         $second = $this->get(route('cms.home', ['page' => 2]))->assertOk();
         $second->assertSee('?page=1', false)->assertSee('上一页');
@@ -136,7 +161,8 @@ final class FrontendTest extends TestCase
             'published_at' => now()->addDay(),
         ]);
 
-        $this->get(route('cms.posts.show', $post))
+        $this
+            ->get(route('cms.posts.show', $post))
             ->assertOk()
             ->assertViewIs('adminflow-cms::themes.profile.post')
             ->assertSee('公开文章详情');
@@ -166,19 +192,18 @@ final class FrontendTest extends TestCase
         ]);
         $draft->tags()->attach($tag);
 
-        $this->get(route('cms.categories.show', $category))
+        $this
+            ->get(route('cms.categories.show', $category))
             ->assertOk()
             ->assertViewIs('adminflow-cms::themes.profile.taxonomy')
             ->assertSee('分类公开文章')
             ->assertDontSee('分类草稿文章');
-        $this->get(route('cms.tags.show', $tag))
-            ->assertOk()
-            ->assertSee('分类公开文章')
-            ->assertDontSee('分类草稿文章');
+        $this->get(route('cms.tags.show', $tag))->assertOk()->assertSee('分类公开文章')->assertDontSee('分类草稿文章');
         $this->get(route('cms.categories.show', $tag))->assertNotFound();
         $this->get(route('cms.tags.show', $category))->assertNotFound();
 
-        $this->get(route('cms.archive'))
+        $this
+            ->get(route('cms.archive'))
             ->assertOk()
             ->assertViewIs('adminflow-cms::themes.profile.archive')
             ->assertSee('分类公开文章')
@@ -195,17 +220,29 @@ final class FrontendTest extends TestCase
             'status' => 'draft',
             'published_at' => null,
         ]);
-        NavigationItem::query()->forceCreate(['label' => '公开导航', 'post_id' => $published->id, 'position' => 1, 'is_enabled' => true]);
-        NavigationItem::query()->forceCreate(['label' => '草稿导航', 'post_id' => $draft->id, 'position' => 2, 'is_enabled' => true]);
-        NavigationItem::query()->forceCreate(['label' => '停用导航', 'external_url' => 'https://example.org', 'position' => 3, 'is_enabled' => false]);
+        NavigationItem::query()->forceCreate([
+            'label' => '公开导航',
+            'post_id' => $published->id,
+            'position' => 1,
+            'is_enabled' => true,
+        ]);
+        NavigationItem::query()->forceCreate([
+            'label' => '草稿导航',
+            'post_id' => $draft->id,
+            'position' => 2,
+            'is_enabled' => true,
+        ]);
+        NavigationItem::query()->forceCreate([
+            'label' => '停用导航',
+            'external_url' => 'https://example.org',
+            'position' => 3,
+            'is_enabled' => false,
+        ]);
 
         $response = $this->get(route('cms.home'))->assertOk();
 
         $response->assertSee('公开导航')->assertDontSee('草稿导航')->assertDontSee('停用导航');
-        $this->assertSame(
-            ['公开导航'],
-            collect($response->viewData('navigation'))->pluck('label')->all(),
-        );
+        $this->assertSame(['公开导航'], collect($response->viewData('navigation'))->pluck('label')->all());
     }
 
     public function test_rss_and_sitemap_exclude_unpublished_content(): void
@@ -232,10 +269,7 @@ final class FrontendTest extends TestCase
         $feed = $this->get(route('cms.feed'))->assertOk();
         $this->assertStringContainsString('application/rss+xml', (string) $feed->headers->get('Content-Type'));
         $feed->assertSee('RSS 公开文章')->assertDontSee('RSS 草稿不可见');
-        $this->assertStringContainsString(
-            route('cms.posts.show', $published),
-            (string) $feed->getContent(),
-        );
+        $this->assertStringContainsString(route('cms.posts.show', $published), (string) $feed->getContent());
 
         $sitemap = $this->get(route('cms.sitemap'))->assertOk();
         $this->assertStringContainsString('application/xml', (string) $sitemap->headers->get('Content-Type'));
@@ -264,7 +298,8 @@ final class FrontendTest extends TestCase
             'status' => CommentStatus::PENDING,
         ]);
 
-        $this->get(route('cms.posts.show', $post))
+        $this
+            ->get(route('cms.posts.show', $post))
             ->assertOk()
             ->assertSee('公开评论正文')
             ->assertSee('公开评论者')

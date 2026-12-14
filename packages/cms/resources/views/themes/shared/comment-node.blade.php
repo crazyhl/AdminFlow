@@ -49,11 +49,9 @@
         </details>
     @endif
 
-    @if($node['children'] !== [])
+    @if($node['children'] !== [] || $node['next'])
         <ol class="comment-children">
-            @foreach($node['children'] as $child)
-                @include('adminflow-cms::themes.shared.comment-node', ['node' => $child])
-            @endforeach
+            @include('adminflow-cms::themes.shared.replies', ['tree' => $node['children'], 'next' => $node['next']])
         </ol>
     @endif
 </li>

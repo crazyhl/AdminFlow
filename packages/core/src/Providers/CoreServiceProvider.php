@@ -12,6 +12,7 @@ use AdminFlow\Core\Services\AuditLogger;
 use AdminFlow\Core\Services\NavigationRegistry;
 use AdminFlow\Core\Services\PermissionRegistry;
 use AdminFlow\Core\Services\UserService;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
@@ -54,6 +55,12 @@ class CoreServiceProvider extends ServiceProvider
      */
     public function boot(Router $router): void
     {
+        Request::macro('isHtmx', fn(): bool => $this->hasHeader('HX-Request'));
+        Request::macro(
+            'isHtmxPartial',
+            fn(): bool => $this->isHtmx() && !$this->hasHeader('HX-History-Restore-Request'),
+        );
+
         // 注册授权策略
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);

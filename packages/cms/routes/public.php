@@ -16,5 +16,8 @@ Route::middleware('web')->group(static function (): void {
     Route::get('sitemap.xml', SitemapController::class)->name('cms.sitemap');
 
     Route::get('posts/{post:slug}/comments', [PublicCommentController::class, 'index'])->name('cms.comments.index');
+    Route::get('posts/{post:slug}/comments/{parent}/replies', [PublicCommentController::class, 'replies'])->whereNumber(
+        'parent',
+    )->name('cms.comments.replies');
     Route::post('posts/{post:slug}/comments', [PublicCommentController::class, 'store'])->name('cms.comments.store');
 });

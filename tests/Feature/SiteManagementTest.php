@@ -26,7 +26,12 @@ final class SiteManagementTest extends TestCase
         $this->actingAs($this->user(Role::SUPER_ADMIN), 'admin');
         $this->assertFalse(SiteSettings::current()->comments_auto_approve);
         $this->assertSame(SiteSettings::THEME_PROFILE, SiteSettings::current()->frontend_theme);
-        $this->get(route('admin.cms.settings.edit'))->assertOk()->assertSee('站点名称')->assertSee('评论自动通过')->assertSee('前台主题');
+        $this
+            ->get(route('admin.cms.settings.edit'))
+            ->assertOk()
+            ->assertSee('站点名称')
+            ->assertSee('评论自动通过')
+            ->assertSee('前台主题');
         $this->patch(route('admin.cms.settings.update'), [
             'site_name' => '开发手记',
             'site_description' => '记录开发',

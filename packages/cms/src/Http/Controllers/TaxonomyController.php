@@ -45,7 +45,7 @@ final class TaxonomyController extends Controller
             $pageAdjusted = true;
         }
 
-        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $isPartial = $request->isHtmxPartial();
         $view = $isPartial ? 'adminflow-cms::taxonomy.panel' : 'adminflow-cms::taxonomy.index';
         $data = [
             'terms' => $terms,
@@ -147,7 +147,7 @@ final class TaxonomyController extends Controller
     /** @param array<string, mixed> $data */
     private function formError(Request $request, array $data, ValidationException $e): Response|RedirectResponse
     {
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::validation(
                 'adminflow-cms::taxonomy.form',
                 $data + ['taxonomyValidation' => true],
@@ -167,7 +167,7 @@ final class TaxonomyController extends Controller
 
     private function saved(Request $request, string $kind, string $message, string $overlay): Response|RedirectResponse
     {
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: ['taxonomySaved' => [
                 'overlay' => $overlay,
             ]])->header('HX-Reswap', 'none');

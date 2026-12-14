@@ -211,16 +211,7 @@ class UserService
     public function toggleActive(User $target, ?User $actor = null): User
     {
         return DB::transaction(static function () use ($target, $actor): User {
-            /** @var User $lockedTarget */
-            $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->id);
-
-            if ($actor?->id === $lockedTarget->id) {
-                throw new InvalidArgumentException('禁止停用当前登录账号');
-            }
-
-            if ($lockedTarget->isSuperAdmin()) {
-                throw new InvalidArgumentException('禁止停用超级管理员账号');
-            }
+            $lockedTarget = self::lockManagedUser($target, $actor, '停用');
 
             $originalStatus = $lockedTarget->is_active;
             $lockedTarget->is_active = !$originalStatus;
@@ -294,16 +285,7 @@ class UserService
     public function delete(User $target, ?User $actor = null): void
     {
         DB::transaction(function () use ($target, $actor): void {
-            /** @var User $lockedTarget */
-            $lockedTarget = User::query()->lockForUpdate()->findOrFail($target->id);
-
-            if ($actor?->id === $lockedTarget->id) {
-                throw new InvalidArgumentException('禁止删除当前登录账号');
-            }
-
-            if ($lockedTarget->isSuperAdmin()) {
-                throw new InvalidArgumentException('禁止删除超级管理员账号');
-            }
+            $lockedTarget = self::lockManagedUser($target, $actor, '删除');
 
             // 调度已注册的业务扩展点钩子（如 CMS 插件安全解绑作者逻辑）
             foreach ($this->beforeDeleteHooks as $hook) {
@@ -348,5 +330,18 @@ class UserService
                 default => '密码必须同时包含英文字母与数字',
             });
         }
+    }
+
+    private static function lockManagedUser(User $target, ?User $actor, string $action): User
+    {
+        $locked = User::query()->lockForUpdate()->findOrFail($target->id);
+        if ($actor?->id === $locked->id) {
+            throw new InvalidArgumentException("禁止{$action}当前登录账号");
+        }
+        if ($locked->isSuperAdmin()) {
+            throw new InvalidArgumentException("禁止{$action}超级管理员账号");
+        }
+
+        return $locked;
     }
 }

@@ -3,8 +3,6 @@
 namespace AdminFlow\CMS\Services;
 
 use AdminFlow\CMS\Enums\CommentStatus;
-use AdminFlow\CMS\Enums\PostStatus;
-use AdminFlow\CMS\Enums\PostType;
 use AdminFlow\CMS\Models\Comment;
 use AdminFlow\CMS\Models\NavigationItem;
 use AdminFlow\CMS\Models\Post;
@@ -22,7 +20,14 @@ final class FrontendService
 
     public function settings(): SiteSettings
     {
-        return SiteSettings::current();
+        $attributes = request()->attributes;
+        $settings = $attributes->get(SiteSettings::class);
+        if (!$settings instanceof SiteSettings) {
+            $settings = SiteSettings::current();
+            $attributes->set(SiteSettings::class, $settings);
+        }
+
+        return $settings;
     }
 
     public function theme(): string
@@ -40,7 +45,7 @@ final class FrontendService
     public function navigation(): Collection
     {
         return NavigationItem::query()
-            ->with(['post'])
+            ->with('post:id,slug,title,type,status,published_at')
             ->where('is_enabled', true)
             ->orderBy('position')
             ->orderBy('id')
@@ -60,7 +65,8 @@ final class FrontendService
      */
     public function homePosts(int $perPage = 8): LengthAwarePaginator
     {
-        return $this->publishedPosts()
+        return $this
+            ->publishedPosts()
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -72,10 +78,7 @@ final class FrontendService
      */
     public function archivePosts(int $perPage = 30): LengthAwarePaginator
     {
-        return $this->publishedPosts()
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->paginate($perPage);
+        return $this->publishedPosts()->orderByDesc('published_at')->orderByDesc('id')->paginate($perPage);
     }
 
     /**
@@ -90,10 +93,7 @@ final class FrontendService
             default => $query->whereHas('tags', static fn($tags) => $tags->whereKey($term->id)),
         };
 
-        return $query
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->paginate($perPage);
+        return $query->orderByDesc('published_at')->orderByDesc('id')->paginate($perPage);
     }
 
     /**
@@ -102,7 +102,7 @@ final class FrontendService
     public function recentComments(int $limit = 3): Collection
     {
         return Comment::query()
-            ->with('post')
+            ->with('post:id,slug,title,type,status,published_at')
             ->where('status', CommentStatus::APPROVED)
             ->whereHas('post', static fn($post) => $post->published()->posts())
             ->latest('id')
@@ -112,10 +112,7 @@ final class FrontendService
 
     public function latestPost(): ?Post
     {
-        return $this->publishedPosts()
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->first();
+        return $this->publishedPosts()->orderByDesc('published_at')->orderByDesc('id')->first();
     }
 
     public function view(string $page): string
@@ -123,18 +120,10 @@ final class FrontendService
         return 'adminflow-cms::themes.' . $this->theme() . '.' . $page;
     }
 
-    /**
-     * @return array{roots: LengthAwarePaginator<int, Comment>, tree: array<int, array{comment: Comment, depth: int, display_depth: int, reply_to: string|null, children: array}>, canComment: bool}
-     */
+    /** @return array<string, mixed> */
     public function comments(Post $post): array
     {
-        $thread = $this->commentService->thread($post);
-
-        return [
-            'roots' => $thread['roots'],
-            'tree' => $thread['tree'],
-            'canComment' => $post->allow_comments,
-        ];
+        return $this->commentService->thread($post);
     }
 
     /**
@@ -142,11 +131,6 @@ final class FrontendService
      */
     private function publishedPosts(): Builder
     {
-        return Post::query()
-            ->with(['author', 'category', 'tags', 'coverMedia'])
-            ->where('status', PostStatus::PUBLISHED)
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now())
-            ->where('type', PostType::POST);
+        return Post::query()->with(['author', 'category', 'tags', 'coverMedia'])->published()->posts();
     }
 }

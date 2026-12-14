@@ -101,7 +101,7 @@ class PostRequest extends FormRequest
      */
     protected function failedValidation(Validator $validator): void
     {
-        if ($this->header('HX-Request')) {
+        if ($this->isHtmx()) {
             $view = view('adminflow-cms::posts.partials.alert-errors', [
                 'errors' => $validator->errors()->all(),
             ])->render();

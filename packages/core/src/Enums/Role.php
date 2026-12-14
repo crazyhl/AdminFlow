@@ -22,6 +22,17 @@ enum Role: string
         };
     }
 
+    /** @return array<string, string> */
+    public static function options(): array
+    {
+        $options = [];
+        foreach (self::cases() as $role) {
+            $options[$role->value] = $role->label();
+        }
+
+        return $options;
+    }
+
     /**
      * 获取角色默认具备的权限标识列表（代码定义）
      *

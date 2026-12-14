@@ -228,14 +228,16 @@ final class CommentService
         });
     }
 
-    /**
-     * 加载公开评论线程（仅已通过与已删除占位）
-     *
-     * @return array{roots: LengthAwarePaginator<int, Comment>, tree: array<int, array{comment: Comment, depth: int, display_depth: int, reply_to: string|null, children: array}>}
-     */
+    /** @return array<string, mixed> */
     public function thread(Post $post, int $perPage = 20): array
     {
-        return $this->treeBuilder->thread($post, $perPage);
+        return ['post' => $post, 'canComment' => $post->allow_comments] + $this->treeBuilder->thread($post, $perPage);
+    }
+
+    /** @return array<string, mixed> */
+    public function replies(Post $post, int $parentId): array
+    {
+        return $this->treeBuilder->replies($post, $parentId);
     }
 
     /**

@@ -1,26 +1,4 @@
-<!-- 防闪烁深色模式与 Mini 侧边栏加载脚本 (Anti-FOUC & 默认跟随系统) -->
 <script>
-    (function() {
-        // 深浅色主题偏好
-        const stored = localStorage.getItem('theme');
-        const theme = (stored === 'light' || stored === 'dark') ? stored : 'system';
-        const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.backgroundColor = '#191919';
-            document.documentElement.style.colorScheme = 'dark';
-        } else {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.backgroundColor = '#fbfbfa';
-            document.documentElement.style.colorScheme = 'light';
-        }
-
-        // 侧边栏 Mini 模式记忆 (桌面端折叠)
-        if (localStorage.getItem('sidebar_mode') === 'mini') {
-            document.documentElement.classList.add('sidebar-mini');
-        }
-    })();
-
     function getStoredTheme() {
         const stored = localStorage.getItem('theme');
         return (stored === 'light' || stored === 'dark') ? stored : 'system';
@@ -62,24 +40,7 @@
         });
     }
 
-    // 侧边栏 Mini 模式切换
-    function toggleSidebarMini() {
-        const isMini = document.documentElement.classList.toggle('sidebar-mini');
-        localStorage.setItem('sidebar_mode', isMini ? 'mini' : 'expanded');
-        updateSidebarMiniUI();
-    }
-
-    function updateSidebarMiniUI() {
-        const isMini = document.documentElement.classList.contains('sidebar-mini');
-        const icon = document.getElementById('sidebar-mini-icon');
-        if (icon) {
-            if (isMini) {
-                icon.className = 'bi bi-layout-sidebar-inset text-stone-900 dark:text-stone-100 text-sm';
-            } else {
-                icon.className = 'bi bi-layout-sidebar-inset-reverse text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-sm';
-            }
-        }
-    }
+    applyTheme(getStoredTheme());
 
     // 监听系统深浅色偏好动态变化
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -90,6 +51,5 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         updateThemeUI(getStoredTheme());
-        updateSidebarMiniUI();
     });
 </script>

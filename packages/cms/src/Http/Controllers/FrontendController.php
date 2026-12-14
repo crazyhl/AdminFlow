@@ -18,29 +18,32 @@ final class FrontendController extends Controller
 
     public function home(): View
     {
-        return view($this->frontend->view('home'), $this->baseData() + [
-            'posts' => $this->frontend->homePosts(),
-            'latest' => $this->frontend->latestPost(),
-            'recentComments' => $this->frontend->recentComments(),
-        ]);
+        return view(
+            $this->frontend->view('home'),
+            $this->baseData()
+            + [
+                'posts' => $this->frontend->homePosts(),
+                'latest' => $this->frontend->latestPost(),
+                'recentComments' => $this->frontend->recentComments(),
+            ],
+        );
     }
 
     public function post(Post $post): View
     {
-        abort_unless($post->isPublished() && $post->type === PostType::POST, 404);
-
-        return view($this->frontend->view('post'), $this->baseData() + [
-            'post' => $post,
-        ] + $this->frontend->comments($post));
+        return $this->content($post, PostType::POST);
     }
 
     public function page(Post $post): View
     {
-        abort_unless($post->isPublished() && $post->type === PostType::PAGE, 404);
+        return $this->content($post, PostType::PAGE);
+    }
 
-        return view($this->frontend->view('post'), $this->baseData() + [
-            'post' => $post,
-        ] + $this->frontend->comments($post));
+    private function content(Post $post, PostType $type): View
+    {
+        abort_unless($post->isPublished() && $post->type === $type, 404);
+
+        return view($this->frontend->view('post'), $this->baseData() + $this->frontend->comments($post));
     }
 
     public function category(TaxonomyTerm $term): View
@@ -59,9 +62,13 @@ final class FrontendController extends Controller
 
     public function archive(): View
     {
-        return view($this->frontend->view('archive'), $this->baseData() + [
-            'posts' => $this->frontend->archivePosts(),
-        ]);
+        return view(
+            $this->frontend->view('archive'),
+            $this->baseData()
+            + [
+                'posts' => $this->frontend->archivePosts(),
+            ],
+        );
     }
 
     /**
@@ -78,10 +85,14 @@ final class FrontendController extends Controller
 
     private function taxonomy(TaxonomyTerm $term, string $label): View
     {
-        return view($this->frontend->view('taxonomy'), $this->baseData() + [
-            'term' => $term,
-            'kindLabel' => $label,
-            'posts' => $this->frontend->termPosts($term),
-        ]);
+        return view(
+            $this->frontend->view('taxonomy'),
+            $this->baseData()
+            + [
+                'term' => $term,
+                'kindLabel' => $label,
+                'posts' => $this->frontend->termPosts($term),
+            ],
+        );
     }
 }

@@ -20,35 +20,32 @@ class PostSlugService
         }
 
         $candidate = Str::substr($candidate, 0, 255);
-        $base = $candidate;
-        $counter = 1;
+        $query = Post::query()->when($ignoreId !== null, static fn($q) => $q->where('id', '!=', $ignoreId));
+        if (!(clone $query)->where('slug', $candidate)->exists()) {
+            return $candidate;
+        }
 
-        while ($this->exists($candidate, $ignoreId)) {
-            $suffix = "-{$counter}";
-            $maxBaseLength = max(1, 255 - strlen($suffix));
-            $trimmedBase = rtrim(Str::substr($base, 0, $maxBaseLength), '-');
-            if ($trimmedBase === '') {
-                $trimmedBase = Str::substr($base, 0, $maxBaseLength);
+        // 仅冲突时批量检查。按数据库排序规则比较，保留最小可用后缀。
+        for ($start = 1;; $start += 32) {
+            $batch = [];
+            for ($i = $start; $i < ($start + 32); ++$i) {
+                $suffix = "-{$i}";
+                $base = Str::substr($candidate, 0, 255 - strlen($suffix));
+                $trimmed = rtrim($base, '-');
+                $batch[] = ($trimmed !== '' ? $trimmed : $base) . $suffix;
             }
-            $candidate = "{$trimmedBase}{$suffix}";
-            $counter++;
+
+            $positions = (clone $query)
+                ->whereIn('slug', $batch)
+                ->selectRaw('FIELD(slug, ' . implode(',', array_fill(0, count($batch), '?')) . ') AS position', $batch)
+                ->pluck('position')
+                ->all();
+            foreach ($batch as $index => $slug) {
+                if (!in_array($index + 1, $positions, true)) {
+                    return $slug;
+                }
+            }
         }
-
-        return $candidate;
-    }
-
-    /**
-     * 检查 Slug 是否已被占用
-     */
-    protected function exists(string $slug, ?int $ignoreId = null): bool
-    {
-        $query = Post::query()->where('slug', $slug);
-
-        if ($ignoreId !== null) {
-            $query->where('id', '!=', $ignoreId);
-        }
-
-        return $query->exists();
     }
 
     /**

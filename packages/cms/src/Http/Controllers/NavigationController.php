@@ -26,9 +26,7 @@ final class NavigationController extends Controller
     {
         Gate::authorize('cms.site.manage');
 
-        $view = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request')
-            ? 'adminflow-cms::site.navigation-panel'
-            : 'adminflow-cms::site.navigation';
+        $view = $request->isHtmxPartial() ? 'adminflow-cms::site.navigation-panel' : 'adminflow-cms::site.navigation';
 
         return view($view, [
             'items' => NavigationItem::query()->with('post')->orderBy('position')->orderBy('id')->get(),
@@ -39,7 +37,7 @@ final class NavigationController extends Controller
     {
         Gate::authorize('cms.site.manage');
         $item ??= new NavigationItem();
-        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $isPartial = $request->isHtmxPartial();
 
         return view($isPartial ? 'adminflow-cms::site.navigation-form' : 'adminflow-cms::site.navigation-form-page', [
             'item' => $item,
@@ -123,7 +121,7 @@ final class NavigationController extends Controller
             $this->navigation->changeStatus($item, $request->boolean('is_enabled'));
         } catch (ValidationException $exception) {
             $message = $exception->validator->errors()->first();
-            if ($request->hasHeader('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::toast($message, 'error')->header('HX-Reswap', 'none');
             }
 
@@ -158,7 +156,7 @@ final class NavigationController extends Controller
         ValidationException $exception,
     ): Response|RedirectResponse {
         $fields = ['label', 'kind', 'post_id', 'external_url'];
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::validation(
                 'adminflow-cms::site.navigation-form',
                 ['item' => $item, 'options' => $this->contentOptions(), 'navigationValidation' => true],
@@ -181,7 +179,7 @@ final class NavigationController extends Controller
 
     private function saved(Request $request, string $message, ?string $overlay = null): Response|RedirectResponse
     {
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: ['navigationSaved' => [
                 'overlay' => $overlay,
             ]])->header('HX-Reswap', 'none');

@@ -42,7 +42,7 @@ final class CommentController extends Controller
             'statistics' => $comments->statistics(),
         ];
 
-        $isPartial = $request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request');
+        $isPartial = $request->isHtmxPartial();
 
         return view($isPartial ? 'adminflow-cms::comments.panel' : 'adminflow-cms::comments.index', $data);
     }
@@ -64,7 +64,7 @@ final class CommentController extends Controller
         $comments->moderate($comment, $target, $actor);
         $message = $target === CommentStatus::APPROVED ? '评论已通过' : '评论已标记为垃圾';
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: ['commentsRefresh' => []])->header(
                 'HX-Reswap',
                 'none',
@@ -91,7 +91,7 @@ final class CommentController extends Controller
 
             $comments->replyAsAdmin($comment, $validated['body'], $actor, $request->ip());
         } catch (\Illuminate\Validation\ValidationException $exception) {
-            if ($request->hasHeader('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::validation(
                     'adminflow-cms::comments.reply-form',
                     ['comment' => $comment],
@@ -106,7 +106,7 @@ final class CommentController extends Controller
 
         $message = '博主回复已发布';
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: [
                 'commentsSaved' => ['overlay' => 'comment-reply-' . $comment->id],
             ])->header('HX-Reswap', 'none');
@@ -124,7 +124,7 @@ final class CommentController extends Controller
         $comments->delete($comment, $actor);
         $message = '评论已删除，已保留占位与子回复';
 
-        if ($request->hasHeader('HX-Request')) {
+        if ($request->isHtmx()) {
             return HtmxResponse::toast($message, additionalEvents: ['commentsRefresh' => []])->header(
                 'HX-Reswap',
                 'none',

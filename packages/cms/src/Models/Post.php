@@ -111,6 +111,15 @@ class Post extends Model
      */
     protected static function booted(): void
     {
+        static::created(static function (self $post): void {
+            app(\AdminFlow\CMS\Services\MediaReferences::class)->index($post);
+        });
+        static::updated(static function (self $post): void {
+            if ($post->wasChanged(['body_html', 'cover_image_url', 'cover_media_id'])) {
+                app(\AdminFlow\CMS\Services\MediaReferences::class)->sync($post);
+            }
+        });
+
         static::deleting(static function (self $post): void {
             NavigationItem::query()
                 ->where('post_id', $post->id)

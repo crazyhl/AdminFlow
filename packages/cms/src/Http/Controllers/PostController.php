@@ -59,70 +59,41 @@ final class PostController extends Controller
             ],
         );
 
-        if ($validator->fails()) {
-            if ($request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request')) {
-                $errorMsg = $validator->errors()->first() ?? '筛选参数不合法';
-                $filterErrors = $validator->errors()->all();
-
-                $posts = $this->postService->paginate([], perPage: 15);
-                $statuses = PostStatus::cases();
-                $types = PostType::cases();
-                $filters = [
-                    'search' => null,
-                    'status' => null,
-                    'type' => null,
-                    'category_id' => null,
-                    'tag_id' => null,
-                ];
-
-                $content = view('adminflow-cms::posts.partials.table', compact(
-                    'posts',
-                    'filters',
-                    'statuses',
-                    'types',
-                    'filterErrors',
-                ))->render();
-
-                return response($content, 422)
-                    ->header('HX-Push-Url', 'false')
-                    ->header(
-                        'HX-Trigger',
-                        (string) json_encode([
-                            'showToast' => [
-                                'message' => $errorMsg,
-                                'type' => 'error',
-                            ],
-                        ], JSON_THROW_ON_ERROR),
-                    );
-            }
-
+        $partial = $request->isHtmxPartial();
+        $invalid = $validator->fails();
+        if ($invalid && !$partial) {
             return redirect()->route('admin.cms.posts.index')->with('error', '筛选参数不合法，已重置为默认列表');
         }
 
-        $validated = $validator->validated();
-
-        $filters = [
-            'search' => $validated['search'] ?? null,
-            'status' => $validated['status'] ?? null,
-            'type' => $validated['type'] ?? null,
-            'category_id' => $validated['category_id'] ?? null,
-            'tag_id' => $validated['tag_id'] ?? null,
-        ];
-
-        $posts = $this->postService->paginate($filters, perPage: 15);
+        $filters = array_replace(
+            array_fill_keys(['search', 'status', 'type', 'category_id', 'tag_id'], null),
+            $invalid ? [] : $validator->validated(),
+        );
+        $posts = $this->postService->paginate($filters);
         $statuses = PostStatus::cases();
         $types = PostType::cases();
+        $data = compact('posts', 'filters', 'statuses', 'types');
+        if ($partial) {
+            $table = 'adminflow-cms::posts.partials.table';
+            if (!$invalid) {
+                return view($table, $data);
+            }
 
-        if ($request->hasHeader('HX-Request') && !$request->hasHeader('HX-History-Restore-Request')) {
-            return view('adminflow-cms::posts.partials.table', compact('posts', 'filters', 'statuses', 'types'));
+            $data['filterErrors'] = $validator->errors()->all();
+            return response()
+                ->view($table, $data, 422)
+                ->header('HX-Push-Url', 'false')
+                ->header(
+                    'HX-Trigger',
+                    (string) json_encode([
+                        'showToast' => ['message' => $validator->errors()->first(), 'type' => 'error'],
+                    ], JSON_THROW_ON_ERROR),
+                );
         }
 
         $statistics = $this->postService->getStatistics();
 
-        return view(
-            'adminflow-cms::posts.index',
-            compact('posts', 'filters', 'statuses', 'types', 'statistics') + PostTaxonomy::options(),
-        );
+        return view('adminflow-cms::posts.index', $data + compact('statistics') + PostTaxonomy::options());
     }
 
     /**
@@ -163,14 +134,14 @@ final class PostController extends Controller
         try {
             $post = $this->postService->create($request->validated(), $user);
         } catch (ValidationException $e) {
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return $this->validationErrorResponse($e);
             }
 
             throw $e;
         }
 
-        if ($request->header('HX-Request')) {
+        if ($request->isHtmx()) {
             session()->flash('success', '内容创建成功，已进入草稿');
 
             return HtmxResponse::toast('内容创建成功，已进入草稿')->header('HX-Location', route(
@@ -217,7 +188,7 @@ final class PostController extends Controller
                 actor: $user,
             );
 
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::toast('保存成功', 'success', [
                     'postSaved' => [
                         'version' => $updatedPost->lock_version,
@@ -229,7 +200,7 @@ final class PostController extends Controller
         } catch (ConcurrencyConflictException $e) {
             $conflictMsg = "内容已被他人修改（当前最新版本: v{$e->getCurrentVersion()}，您提交的版本: v{$e->getExpectedVersion()}），保存已被拦截，请刷新以防覆盖。";
 
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::conflict(
                     message: $conflictMsg,
                     view: 'adminflow-cms::posts.partials.alert-conflict',
@@ -243,7 +214,7 @@ final class PostController extends Controller
 
             return back()->withInput()->with('error', $conflictMsg)->setStatusCode(Response::HTTP_CONFLICT);
         } catch (ValidationException $e) {
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return $this->validationErrorResponse($e);
             }
 
@@ -296,14 +267,14 @@ final class PostController extends Controller
 
             $msg = $targetStatus === PostStatus::PUBLISHED ? '文章已正式发布' : '文章已撤回为草稿';
 
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::success($msg);
             }
 
             return back()->with('success', $msg);
         } catch (ConcurrencyConflictException) {
             $errorMsg = '并发冲突：内容状态已被他人修改，请刷新页面重试。';
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::conflict($errorMsg);
             }
 
@@ -329,14 +300,14 @@ final class PostController extends Controller
 
             $this->postService->delete($post, $expectedVersion, $user);
 
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::success('内容已删除');
             }
 
             return redirect()->route('admin.cms.posts.index')->with('success', '内容已删除');
         } catch (ConcurrencyConflictException) {
             $conflictMsg = '并发冲突：该内容已被他人修改，删除已被拦截，请刷新页面。';
-            if ($request->header('HX-Request')) {
+            if ($request->isHtmx()) {
                 return HtmxResponse::conflict($conflictMsg);
             }
 

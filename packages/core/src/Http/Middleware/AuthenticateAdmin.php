@@ -18,7 +18,7 @@ class AuthenticateAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (!Auth::guard('admin')->check()) {
-            if ($request->hasHeader('HX-Request')) {
+            if ($request->isHtmx()) {
                 return response('')->header('HX-Redirect', route('admin.login'));
             }
 
@@ -35,28 +35,7 @@ class AuthenticateAdmin
 
         // 会话有效性与账号状态二次核验：若账号在会话期间被管理员停用，立即强退
         if (!$user instanceof User || !$user->isActive()) {
-            Auth::guard('admin')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            if ($request->hasHeader('HX-Request')) {
-                $errorBag = new ViewErrorBag()->put('default', new MessageBag(['email' => [
-                    '您的账号已被停用，已强制退出系统',
-                ]]));
-                $request->session()->flash('errors', $errorBag);
-
-                return response('')->header('HX-Redirect', route('admin.login'));
-            }
-
-            if ($request->expectsJson()) {
-                return response()->json(['message' => '账号已被停用'], 403);
-            }
-
-            return redirect()
-                ->route('admin.login')
-                ->withErrors([
-                    'email' => '您的账号已被停用，已强制退出系统',
-                ]);
+            return $this->endSession($request, '您的账号已被停用，已强制退出系统', 403, '账号已被停用');
         }
 
         // 若当前请求是由有效「记住登录」Cookie 恢复重构的会话，且已通过框架 Recaller 密码令牌验签：
@@ -70,30 +49,28 @@ class AuthenticateAdmin
         $currentHash = $user->getAuthPassword();
 
         if (!is_string($storedHash) || !hash_equals($currentHash, $storedHash)) {
-            Auth::guard('admin')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            if ($request->hasHeader('HX-Request')) {
-                $errorBag = new ViewErrorBag()->put('default', new MessageBag(['email' => [
-                    '登录凭证已失效或密码已变更，请重新登录',
-                ]]));
-                $request->session()->flash('errors', $errorBag);
-
-                return response('')->header('HX-Redirect', route('admin.login'));
-            }
-
-            if ($request->expectsJson()) {
-                return response()->json(['message' => '登录凭证已失效或密码已变更，请重新登录'], 401);
-            }
-
-            return redirect()
-                ->route('admin.login')
-                ->withErrors([
-                    'email' => '登录凭证已失效或密码已变更，请重新登录',
-                ]);
+            return $this->endSession($request, '登录凭证已失效或密码已变更，请重新登录', 401);
         }
 
         return $next($request);
+    }
+
+    private function endSession(Request $request, string $message, int $status, ?string $jsonMessage = null): Response
+    {
+        Auth::guard('admin')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->isHtmx()) {
+            $errors = new ViewErrorBag()->put('default', new MessageBag(['email' => [$message]]));
+            $request->session()->flash('errors', $errors);
+            return response('')->header('HX-Redirect', route('admin.login'));
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $jsonMessage ?? $message], $status);
+        }
+
+        return redirect()->route('admin.login')->withErrors(['email' => $message]);
     }
 }

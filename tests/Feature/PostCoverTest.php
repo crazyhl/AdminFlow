@@ -20,7 +20,8 @@ final class PostCoverTest extends TestCase
         $admin = $this->admin();
         $media = $this->media('cover-form.png');
 
-        $this->actingAs($admin, 'admin')
+        $this
+            ->actingAs($admin, 'admin')
             ->get(route('admin.cms.posts.create'))
             ->assertOk()
             ->assertSee('data-post-cover', false)
@@ -30,7 +31,8 @@ final class PostCoverTest extends TestCase
             ->assertSee('data-cover-remove', false)
             ->assertSee('post-cover-picker', false);
 
-        $this->get(route('admin.cms.media.picker', ['mode' => 'cover']))
+        $this
+            ->get(route('admin.cms.media.picker', ['mode' => 'cover']))
             ->assertOk()
             ->assertSee('data-cover-pick', false)
             ->assertSee('data-cover-id="' . $media->id . '"', false)
@@ -42,22 +44,20 @@ final class PostCoverTest extends TestCase
         $admin = $this->admin();
         $media = $this->media('cover-create.png');
 
-        $this->actingAs($admin, 'admin')
-            ->post(route('admin.cms.posts.store'), [
-                'title' => '媒体封面创建测试',
-                'slug' => 'media-cover-create',
-                'body_markdown' => '正文',
-                'type' => 'post',
-                'status' => 'draft',
-                'cover_media_id' => $media->id,
-                'cover_focus_x' => '20',
-                'cover_focus_y' => '80',
-                'cover_alt' => '创建封面说明',
-                'cover_image_url' => 'https://legacy.example.test/cover.jpg',
-                'is_pinned' => '0',
-                'allow_comments' => '1',
-            ])
-            ->assertRedirect();
+        $this->actingAs($admin, 'admin')->post(route('admin.cms.posts.store'), [
+            'title' => '媒体封面创建测试',
+            'slug' => 'media-cover-create',
+            'body_markdown' => '正文',
+            'type' => 'post',
+            'status' => 'draft',
+            'cover_media_id' => $media->id,
+            'cover_focus_x' => '20',
+            'cover_focus_y' => '80',
+            'cover_alt' => '创建封面说明',
+            'cover_image_url' => 'https://legacy.example.test/cover.jpg',
+            'is_pinned' => '0',
+            'allow_comments' => '1',
+        ])->assertRedirect();
 
         $post = Post::query()->where('slug', 'media-cover-create')->sole();
         $this->assertSame($media->id, $post->cover_media_id);
@@ -79,7 +79,8 @@ final class PostCoverTest extends TestCase
             'cover_alt' => '旧封面说明',
         ]);
 
-        $this->actingAs($admin, 'admin')
+        $this
+            ->actingAs($admin, 'admin')
             ->put(route('admin.cms.posts.update', $post), [
                 'title' => $post->title,
                 'slug' => $post->slug,
@@ -123,6 +124,40 @@ final class PostCoverTest extends TestCase
         $this->assertNull($post->cover_alt);
     }
 
+    public function test_media_migration_indexes_existing_posts_without_changing_them(): void
+    {
+        $image = $this->media('existing.png');
+        $post = Post::withoutEvents(fn() => $this->publishedPost([
+            'body_html' => '<img src="' . $image->url() . '">',
+        ]));
+        $this->assertDatabaseMissing('cms_post_media', ['post_id' => $post->id]);
+        $before = $post->fresh()->getAttributes();
+        $migration = require
+            base_path('packages/cms/database/migrations/2026_12_14_000001_create_cms_post_media_table.php');
+        $migration->backfill();
+        $this->assertDatabaseHas('cms_post_media', ['post_id' => $post->id, 'media_id' => $image->id]);
+        $this->assertSame($before, $post->fresh()->getAttributes());
+    }
+
+    public function test_media_index_deduplicates_and_tracks_content_changes(): void
+    {
+        $image = $this->media('index.png');
+        $post = $this->publishedPost([
+            'cover_media_id' => $image->id,
+            'body_html' => '<img src="' . $image->thumbnailUrl() . '"><a href="' . $image->url() . '">图片</a>',
+        ]);
+        $references = app(MediaReferences::class);
+        $this->assertSame(1, $references->referenceCounts([$image])[$image->id]);
+        $post->update(['cover_media_id' => null]);
+        $this->assertSame(1, $references->referenceCounts([$image])[$image->id]);
+        $post->update(['body_html' => '<p>无图</p>']);
+        $this->assertSame(0, $references->referenceCounts([$image])[$image->id]);
+        $post->update(['cover_image_url' => $image->url()]);
+        $this->assertSame(1, $references->referenceCounts([$image])[$image->id]);
+        $post->delete();
+        $this->assertSame(0, $references->referenceCounts([$image])[$image->id]);
+    }
+
     public function test_media_deletion_nulls_post_cover_reference_and_counts_as_reference(): void
     {
         $admin = $this->admin();
@@ -160,7 +195,8 @@ final class PostCoverTest extends TestCase
         ]);
 
         SiteSettings::current()->update(['frontend_theme' => SiteSettings::THEME_PROFILE]);
-        $this->get(route('cms.home'))
+        $this
+            ->get(route('cms.home'))
             ->assertOk()
             ->assertSee($media->thumbnailUrl())
             ->assertSee('object-position: 25% 75%', false)
@@ -168,36 +204,32 @@ final class PostCoverTest extends TestCase
             ->assertSee('default-cover-profile.webp')
             ->assertDontSee('default-cover-reading.webp');
 
-        $this->get(route('cms.posts.show', $withCover))
+        $this
+            ->get(route('cms.posts.show', $withCover))
             ->assertOk()
             ->assertDontSee('class="post-cover"', false)
             ->assertDontSee($media->url());
 
-        $this->get(route('cms.posts.show', $withoutCover))
-            ->assertOk()
-            ->assertDontSee('class="post-cover"', false);
+        $this->get(route('cms.posts.show', $withoutCover))->assertOk()->assertDontSee('class="post-cover"', false);
 
         SiteSettings::current()->update(['frontend_theme' => SiteSettings::THEME_READING]);
-        $this->get(route('cms.home'))
+        $this
+            ->get(route('cms.home'))
             ->assertOk()
             ->assertSee($media->thumbnailUrl())
             ->assertSee('object-position: 25% 75%', false)
             ->assertSee('default-cover-reading.webp')
             ->assertDontSee('default-cover-profile.webp');
 
-        $this->get(route('cms.posts.show', $withCover))
+        $this
+            ->get(route('cms.posts.show', $withCover))
             ->assertOk()
             ->assertDontSee('class="post-cover"', false)
             ->assertDontSee($media->url());
 
-        $this->get(route('cms.posts.show', $withoutCover))
-            ->assertOk()
-            ->assertDontSee('class="post-cover"', false);
+        $this->get(route('cms.posts.show', $withoutCover))->assertOk()->assertDontSee('class="post-cover"', false);
 
-        $this->get(route('cms.home'))
-            ->assertOk()
-            ->assertSee($media->url())
-            ->assertSee('cover-media', false);
+        $this->get(route('cms.home'))->assertOk()->assertSee($media->url())->assertSee('cover-media', false);
     }
 
     public function test_cover_position_clamps_out_of_range_values(): void
