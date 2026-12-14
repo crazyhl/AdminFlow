@@ -1,14 +1,20 @@
 # 操作系统与编辑器
 .DS_Store
 .idea/
+.openidea/
 *.swp
 .vscode/
 
 # 内部 Agent 设定与私有规划文档
 AGENTS.md
 /plans/
+/design-demos/
 .agents/
 .workbuddy/
+
+# 未引用的演示封面
+/public/demo-covers/
+/public/images/default-post-cover.svg
 
 # Laravel 应用（宿主工程建立后生效）
 /vendor/
