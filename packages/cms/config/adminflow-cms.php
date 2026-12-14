@@ -2,7 +2,7 @@
 
 return [
     // CMS 插件独立维护版本。
-    'version' => '0.6.0',
+    'version' => '0.7.0',
 
     'media' => [
         // 新上传使用的 Laravel 存储盘。已入库图片保留原存储盘。

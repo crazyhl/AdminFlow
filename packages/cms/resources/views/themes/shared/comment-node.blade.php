@@ -16,7 +16,7 @@
         <div class="comment-body">{{ $comment->body }}</div>
     @endif
 
-    @if($canComment && $comment->status === \AdminFlow\CMS\Enums\CommentStatus::APPROVED)
+    @if($node['can_reply'])
         <details class="comment-reply-form">
             <summary>回复</summary>
             <form

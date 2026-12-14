@@ -12,7 +12,7 @@
                 <span>{{ $posts->total() }} 篇</span>
             </div>
 
-            @forelse($posts->getCollection()->groupBy(static fn($post) => $post->published_at?->format('Y')) as $year => $yearPosts)
+            @forelse($postsByYear as $year => $yearPosts)
                 <section class="archive-year">
                     <h2>{{ $year }}</h2>
                     @foreach($yearPosts as $post)

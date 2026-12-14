@@ -36,10 +36,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../../config/adminflow-cms.php', 'adminflow-cms');
         $this->app->singleton(MarkdownService::class, static fn() => new MarkdownService());
         $this->app->singleton(CommentService::class, static fn() => new CommentService());
-        $this->app->singleton(
-            FrontendService::class,
-            static fn($app) => new FrontendService($app->make(CommentService::class)),
-        );
+        $this->app->singleton(FrontendService::class);
         $this->app->singleton(PostDataResolver::class, static fn() => new PostDataResolver());
         $this->app->singleton(HugoImportService::class);
         $this->app->singleton(PostSlugService::class, static fn() => new PostSlugService());

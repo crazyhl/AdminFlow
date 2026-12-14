@@ -24,7 +24,7 @@
                     <div class="n">{{ str_pad((string) (($posts->firstItem() ?? 1) + $loop->index), 3, '0', STR_PAD_LEFT) }}</div>
                     <div>
                         <h3><a href="{{ route('cms.posts.show', $post->slug) }}">{{ $post->title }}</a></h3>
-                        <p>{{ $post->summary ?: \Illuminate\Support\Str::limit(strip_tags((string) $post->body_html), 110) }}</p>
+                        <p>{{ $post->excerpt(110) }}</p>
                         <div class="meta">
                             <time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->format('Y-m-d') }}</time>
                             @if($post->category)

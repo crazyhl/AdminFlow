@@ -1,10 +1,7 @@
 <nav class="nav" aria-label="主导航">
     <a href="{{ route('cms.home') }}" @if(request()->routeIs('cms.home')) aria-current="page" @endif>文章</a>
     @foreach($navigation as $item)
-        @php($href = $item->post?->type === \AdminFlow\CMS\Enums\PostType::PAGE ? route('cms.pages.show', $item->post->slug) : ($item->post ? route('cms.posts.show', $item->post->slug) : $item->external_url))
-        @if($href)
-            <a href="{{ $href }}" @if($item->external_url) rel="noopener noreferrer" @endif>{{ $item->label }}</a>
-        @endif
+        <a href="{{ $item['url'] }}" @if($item['is_external']) rel="noopener noreferrer" @endif>{{ $item['label'] }}</a>
     @endforeach
     <a class="desktop" href="{{ route('cms.archive') }}">归档</a>
     <a href="{{ route('cms.feed') }}">RSS</a>

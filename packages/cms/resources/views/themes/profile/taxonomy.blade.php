@@ -17,13 +17,13 @@
                     <time class="date" datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->format('Y.m.d') }}</time>
                     <div>
                         <h3><a href="{{ route('cms.posts.show', $post->slug) }}">{{ $post->title }}</a></h3>
-                        <p>{{ $post->summary ?: \Illuminate\Support\Str::limit(strip_tags((string) $post->body_html), 120) }}</p>
+                        <p>{{ $post->excerpt(120) }}</p>
                         <div class="meta">
                             @if($post->category)
                                 <a href="{{ route('cms.categories.show', $post->category->slug) }}">{{ $post->category->name }}</a>
                                 <span class="dot">·</span>
                             @endif
-                            @foreach($post->tags->take(3) as $tag)
+                            @foreach($post->tags as $tag)
                                 <a href="{{ route('cms.tags.show', $tag->slug) }}">{{ $tag->name }}</a>
                             @endforeach
                         </div>

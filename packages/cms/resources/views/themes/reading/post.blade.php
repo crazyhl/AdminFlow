@@ -11,7 +11,7 @@
                     <span>·</span>
                     <a href="{{ route('cms.categories.show', $post->category->slug) }}">{{ $post->category->name }}</a>
                 @endif
-                @if($post->type === \AdminFlow\CMS\Enums\PostType::PAGE)
+                @if($isPage)
                     <span>·</span>
                     <span>独立页面</span>
                 @endif

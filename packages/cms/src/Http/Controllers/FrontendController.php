@@ -6,6 +6,7 @@ use AdminFlow\CMS\Enums\PostType;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\CMS\Models\TaxonomyTerm;
+use AdminFlow\CMS\Services\CommentService;
 use AdminFlow\CMS\Services\FrontendService;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
@@ -14,19 +15,22 @@ final class FrontendController extends Controller
 {
     public function __construct(
         private readonly FrontendService $frontend,
+        private readonly CommentService $comments,
     ) {}
 
     public function home(): View
     {
-        return view(
-            $this->frontend->view('home'),
-            $this->baseData()
-            + [
-                'posts' => $this->frontend->homePosts(),
-                'latest' => $this->frontend->latestPost(),
+        $posts = $this->frontend->homePosts();
+        $data = $this->baseData() + ['posts' => $posts];
+        if ($data['theme'] === SiteSettings::THEME_READING) {
+            $data += [
+                'latestPost' => $this->frontend->latestPost(),
+                'popularTags' => $this->frontend->popularTags(),
                 'recentComments' => $this->frontend->recentComments(),
-            ],
-        );
+            ];
+        }
+
+        return view($this->frontend->view('home'), $data + $this->frontend->profileSidebar($posts->total()));
     }
 
     public function post(Post $post): View
@@ -43,7 +47,11 @@ final class FrontendController extends Controller
     {
         abort_unless($post->isPublished() && $post->type === $type, 404);
 
-        return view($this->frontend->view('post'), $this->baseData() + $this->frontend->comments($post));
+        $post->loadMissing(['category:id,name,slug', 'tags:id,name,slug']);
+
+        return view($this->frontend->view('post'), ['isPage' => $type === PostType::PAGE]
+        + $this->baseData()
+        + $this->comments->thread($post));
     }
 
     public function category(TaxonomyTerm $term): View
@@ -62,18 +70,16 @@ final class FrontendController extends Controller
 
     public function archive(): View
     {
+        $posts = $this->frontend->archivePosts();
+        $postsByYear = $posts->getCollection()->groupBy(static fn($post) => $post->published_at->format('Y'));
+
         return view(
             $this->frontend->view('archive'),
-            $this->baseData()
-            + [
-                'posts' => $this->frontend->archivePosts(),
-            ],
+            $this->baseData() + compact('posts', 'postsByYear') + $this->frontend->profileSidebar($posts->total()),
         );
     }
 
-    /**
-     * @return array{settings: SiteSettings, navigation: \Illuminate\Support\Collection<int, \AdminFlow\CMS\Models\NavigationItem>, theme: string}
-     */
+    /** @return array<string, mixed> */
     private function baseData(): array
     {
         return [
@@ -88,6 +94,7 @@ final class FrontendController extends Controller
         return view(
             $this->frontend->view('taxonomy'),
             $this->baseData()
+            + $this->frontend->profileSidebar()
             + [
                 'term' => $term,
                 'kindLabel' => $label,

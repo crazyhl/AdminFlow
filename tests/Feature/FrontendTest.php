@@ -4,19 +4,155 @@ namespace Tests\Feature;
 
 use AdminFlow\CMS\Enums\CommentStatus;
 use AdminFlow\CMS\Models\Comment;
+use AdminFlow\CMS\Models\MediaImage;
 use AdminFlow\CMS\Models\NavigationItem;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\CMS\Models\TaxonomyTerm;
 use AdminFlow\Core\Enums\Role;
 use AdminFlow\Core\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 final class FrontendTest extends TestCase
 {
     use RefreshDatabase;
+
+    #[TestWith([SiteSettings::THEME_PROFILE])]
+    #[TestWith([SiteSettings::THEME_READING])]
+    public function test_official_themes_do_not_query_during_rendering(string $theme): void
+    {
+        // 在首轮渲染时监听，避免二次渲染复用已经懒加载的关联而漏报。
+        $queries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$queries): void {
+            if (!view()->doneRendering()) {
+                $queries[] = request()->path() . ' ' . $query->sql;
+            }
+        });
+
+        SiteSettings::current()->update(['frontend_theme' => $theme]);
+        $this->get(route('cms.home'))->assertOk()->assertViewIs("adminflow-cms::themes.{$theme}.home");
+        $this->get(route('cms.archive'))->assertOk();
+        $this->assertSame([], $queries, $theme);
+
+        $category = $this->makeTerm('category', '分类一', 'first');
+        $tag = $this->makeTerm('tag', '标签一', 'tag-one');
+        $cover = MediaImage::query()->create([
+            'original_name' => 'cover.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 32,
+            'width' => 8,
+            'height' => 8,
+        ]);
+        $post = $this->makePost(['category_id' => $category->id, 'cover_media_id' => $cover->id]);
+        $post->tags()->attach($tag);
+        $plain = $this->makePost(['summary' => null, 'body_html' => '<p>正文 &amp; 摘要</p>']);
+        $page = $this->makePost(['type' => 'page']);
+        NavigationItem::query()->forceCreate([
+            'post_id' => $page->id,
+            'label' => '独立页导航',
+            'position' => 1,
+            'is_enabled' => true,
+        ]);
+        $fields = ['post_id' => $post->id, 'nickname' => '读者', 'status' => CommentStatus::APPROVED];
+        $root = Comment::query()->create($fields + ['body' => '评论']);
+        Comment::query()->create($fields + ['body' => '子回复', 'parent_id' => $root->id, 'root_id' => $root->id]);
+
+        $home = $this
+            ->get(route('cms.home'))
+            ->assertOk()
+            ->assertSee('正文 & 摘要')
+            ->assertSee(route('cms.pages.show', $page->slug))
+            ->assertSee($cover->thumbnailUrl());
+        $this->assertSame($theme === SiteSettings::THEME_READING, array_key_exists(
+            'recentComments',
+            $home->original->getData(),
+        ));
+        $this->get(route('cms.archive'))->assertOk()->assertSee($post->published_at->format('Y'));
+        $this->get(route('cms.categories.show', $category))->assertOk();
+        $this->get(route('cms.tags.show', $tag))->assertOk();
+        $this->get(route('cms.posts.show', $post))->assertOk()->assertSee('标签一')->assertSee('分类一');
+        $this->get(route('cms.posts.show', $plain))->assertOk();
+        $this->get(route('cms.pages.show', $page))->assertOk();
+        $headers = ['HX-Request' => 'true'];
+        $this->get(route('cms.comments.index', $post->slug), $headers)->assertOk()->assertSee('子回复');
+        $this
+            ->get(route('cms.comments.replies', [$post->slug, $root->id]), $headers)
+            ->assertOk()
+            ->assertSee('子回复');
+        $this->assertSame([], $queries, $theme);
+    }
+
+    public function test_sidebar_uses_public_site_totals_latest_post_and_tag_frequency(): void
+    {
+        $category = $this->makeTerm('category', '旧分类', 'old');
+        $rare = $this->makeTerm('tag', '少用', 'rare');
+        $popular = $this->makeTerm('tag', '常用', 'popular');
+        $hidden = $this->makeTerm('tag', '未公开标签', 'hidden');
+        $old = $this->makePost(['category_id' => $category->id, 'published_at' => now()->subYear()]);
+        $old->tags()->sync([$rare->id, $popular->id]);
+        $latest = $this->makePost(['title' => '全站最新文章']);
+        $latest->tags()->attach($popular);
+        $this->makePost(['type' => 'page'])->tags()->attach($hidden);
+        $this->makePost(['status' => 'draft'])->tags()->attach($hidden);
+        $this->makePost(['published_at' => now()->addDay()])->tags()->attach($hidden);
+
+        $response = $this->get(route('cms.categories.show', $category))->assertOk()->assertSee('全站最新文章');
+        $this->assertSame(1, $response->viewData('posts')->total());
+        $this->assertSame(2, $response->viewData('siteStats')['posts']);
+        $this->assertSame(['popular', 'rare'], $response->viewData('popularTags')->pluck('slug')->all());
+
+        foreach (SiteSettings::THEMES as $theme) {
+            SiteSettings::current()->update(['frontend_theme' => $theme]);
+            $home = $this
+                ->get(route('cms.home', ['page' => 2]))
+                ->assertOk()
+                ->assertDontSee('未公开标签');
+            $this->assertSame(['popular', 'rare'], $home->viewData('popularTags')->pluck('slug')->all());
+        }
+    }
+
+    public function test_profile_limits_card_tags_per_post_and_keeps_all_tags_on_details(): void
+    {
+        $tags = [];
+        foreach (range(1, 7) as $i) {
+            $tags[] = $this->makeTerm('tag', "标签{$i}", "tag-{$i}")->id;
+        }
+        $summary = str_repeat('手写摘要', 50);
+        $this->makePost(['summary' => $summary, 'slug' => 'many-tags-1'])->tags()->sync($tags);
+        $this->makePost(['summary' => $summary, 'slug' => 'many-tags-2'])->tags()->sync($tags);
+
+        $home = $this->get(route('cms.home'))->assertOk()->assertSee($summary);
+        $this->assertSame(array_slice($tags, 0, 6), $home->viewData('popularTags')->modelKeys());
+        $preview = array_slice($tags, 0, 3);
+        $this->assertSame(
+            [$preview, $preview],
+            $home
+                ->viewData('posts')
+                ->getCollection()
+                ->map(static fn($card) => $card->tags->pluck('id')->all())
+                ->all(),
+        );
+        $this->get(route('cms.posts.show', 'many-tags-1'))->assertOk()->assertSee('标签7');
+    }
+
+    public function test_reply_controls_follow_server_decisions(): void
+    {
+        $post = $this->makePost();
+        $fields = ['post_id' => $post->id, 'nickname' => '读者', 'body' => '回复测试'];
+        Comment::query()->create($fields + ['status' => CommentStatus::APPROVED]);
+        Comment::query()->create($fields + ['status' => CommentStatus::DELETED]);
+        $url = route('cms.comments.index', $post->slug);
+        $thread = $this->get($url)->assertOk()->assertSee('comment-reply-form');
+        $this->assertSame([true, false], array_column($thread->viewData('tree'), 'can_reply'));
+        $post->update(['allow_comments' => false]);
+        $closed = $this->get($url)->assertOk()->assertDontSee('comment-reply-form');
+        $this->assertSame([false, false], array_column($closed->viewData('tree'), 'can_reply'));
+    }
 
     public function test_home_queries_site_settings_once(): void
     {

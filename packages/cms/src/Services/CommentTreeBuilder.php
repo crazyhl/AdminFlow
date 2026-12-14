@@ -115,6 +115,7 @@ final class CommentTreeBuilder
 
             return [
                 'comment' => $item,
+                'can_reply' => $post->allow_comments && $item->status->isPublic(),
                 'depth' => $depth,
                 'display_depth' => min($depth, 3),
                 'reply_to' => $depth >= 3 ? $parent?->displayName() : null,
