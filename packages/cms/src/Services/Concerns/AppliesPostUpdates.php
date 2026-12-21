@@ -40,6 +40,14 @@ trait AppliesPostUpdates
         if (array_key_exists('summary', $data)) {
             $post->summary = $this->resolveNullableString($data['summary']);
         }
+
+        foreach (['seo_title', 'seo_description'] as $field) {
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $post->{$field} = $this->resolveNullableString($data[$field]);
+        }
     }
 
     /**

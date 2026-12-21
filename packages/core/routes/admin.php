@@ -6,7 +6,7 @@ use AdminFlow\Core\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
-    ->middleware(['web'])
+    ->middleware(['web', \AdminFlow\Core\Http\Middleware\NoIndex::class])
     ->group(function (): void {
         // 访客认证路由
         Route::get('login', [AuthController::class, 'showLoginForm'])->name('admin.login');

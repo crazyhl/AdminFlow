@@ -130,6 +130,8 @@ class PostDataResolver
                 'title' => trim($data['title']),
                 'slug' => $this->resolveCreateSlug($data['title'], $customSlug, $slugService),
                 'summary' => $this->resolveNullableString($data['summary'] ?? null),
+                'seo_title' => $this->resolveNullableString($data['seo_title'] ?? null),
+                'seo_description' => $this->resolveNullableString($data['seo_description'] ?? null),
                 'body_markdown' => (string) ($data['body_markdown'] ?? ''),
                 'body_html' => (string) ($data['body_html'] ?? ''),
                 'type' => $this->resolveType($data['type'] ?? null),

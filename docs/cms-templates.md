@@ -24,7 +24,8 @@
 | Profile 侧栏 | `$siteStats['posts']` 是全站公开文章总数，`$siteStats['latest_title']` 是最新发布的文章标题，无文章时为 `null`。两者均不随当前分类、标签和页码变化。 |
 | Reading 首页 | `$latestPost` 是最新发布文章的卡片，无文章时为 `null`。`$recentComments` 提供公开文章上最近通过审核的评论。 |
 | Profile 侧栏和 Reading 首页 | `$popularTags` 按关联的全站公开文章数量降序排列，同数按标签 ID 升序，最多 6 个。不计独立页面、草稿和未到发布时间的文章。 |
-| 文章和独立页面详情 | `$post` 已加载分类和完整标签，`$isPage` 标明是否为独立页面。 |
+| 文章和独立页面详情 | `$post` 已加载分类、完整标签、作者与封面媒体，`$isPage` 标明是否为独立页面。 |
+| 页面 head | `$seo` 提供 `title`、`description`、`canonical`、`robots`、`ogType`、`imageUrl`、`imageAlt` 和 `schemas`；官方主题通过 `themes.shared.head` 统一输出。 |
 | 评论区和回复片段 | `$canComment` 控制评论表单，节点的 `can_reply` 控制回复入口。提交时后端仍须重新校验资格。 |
 
 ## 验收

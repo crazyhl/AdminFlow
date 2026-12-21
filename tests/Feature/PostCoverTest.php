@@ -208,7 +208,7 @@ final class PostCoverTest extends TestCase
             ->get(route('cms.posts.show', $withCover))
             ->assertOk()
             ->assertDontSee('class="post-cover"', false)
-            ->assertDontSee($media->url());
+            ->assertDontSee('src="' . $media->url() . '"', false);
 
         $this->get(route('cms.posts.show', $withoutCover))->assertOk()->assertDontSee('class="post-cover"', false);
 
@@ -225,7 +225,7 @@ final class PostCoverTest extends TestCase
             ->get(route('cms.posts.show', $withCover))
             ->assertOk()
             ->assertDontSee('class="post-cover"', false)
-            ->assertDontSee($media->url());
+            ->assertDontSee('src="' . $media->url() . '"', false);
 
         $this->get(route('cms.posts.show', $withoutCover))->assertOk()->assertDontSee('class="post-cover"', false);
 

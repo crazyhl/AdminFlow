@@ -102,6 +102,16 @@
                 <label class="block font-medium text-stone-600 dark:text-stone-400 mb-1 text-xs">文章摘要 (可选，留空将从正文自动提取)</label>
                 <textarea name="summary" rows="2" placeholder="写一句简短的文章摘要..." class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/60 dark:bg-[#191919] text-xs text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:ring-1 focus:ring-stone-400">{{ old('summary', $post->summary) }}</textarea>
             </div>
+            <div>
+                <label class="block font-medium text-stone-600 dark:text-stone-400 mb-1 text-xs">SEO 标题（可选，留空使用文章标题）</label>
+                <input name="seo_title" maxlength="120" value="{{ old('seo_title', $post->seo_title) }}" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/60 dark:bg-[#191919] text-xs text-stone-800 dark:text-stone-200 focus:ring-1 focus:ring-stone-400">
+                @error('seo_title')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="block font-medium text-stone-600 dark:text-stone-400 mb-1 text-xs">SEO 描述（可选，留空使用摘要或正文自动提取）</label>
+                <textarea name="seo_description" maxlength="250" rows="2" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50/60 dark:bg-[#191919] text-xs text-stone-800 dark:text-stone-200 focus:ring-1 focus:ring-stone-400">{{ old('seo_description', $post->seo_description) }}</textarea>
+                @error('seo_description')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
 
             @php
                 $coverMediaId = old('cover_media_id', $post->cover_media_id);

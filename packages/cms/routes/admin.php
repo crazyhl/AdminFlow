@@ -10,7 +10,7 @@ use AdminFlow\CMS\Http\Controllers\TaxonomyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/cms')
-    ->middleware(['web', 'admin.auth'])
+    ->middleware(['web', 'admin.auth', \AdminFlow\Core\Http\Middleware\NoIndex::class])
     ->name('admin.cms.')
     ->group(function (): void {
         Route::prefix('media')

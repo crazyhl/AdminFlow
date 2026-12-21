@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $settings->seo_description ?? $settings->site_description }}">
-    <title>@hasSection('title')@yield('title') · @endif{{ $settings->site_name }}</title>
-    <link rel="alternate" type="application/rss+xml" title="{{ $settings->site_name }} RSS" href="{{ route('cms.feed') }}">
+    @include('adminflow-cms::themes.shared.head')
     @include('adminflow-cms::themes.shared.theme-script')
     @vite([
         'packages/cms/resources/css/frontend.css',

@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string $slug
  * @property string|null $summary
+ * @property string|null $seo_title
+ * @property string|null $seo_description
  * @property string $body_markdown
  * @property string|null $body_html
  * @property string|null $cover_image_url
@@ -66,6 +68,8 @@ class Post extends Model
         'title',
         'slug',
         'summary',
+        'seo_title',
+        'seo_description',
         'body_markdown',
         'body_html',
         'cover_image_url',

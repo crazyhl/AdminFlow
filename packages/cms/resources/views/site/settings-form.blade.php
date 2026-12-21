@@ -27,6 +27,8 @@
                             @error($field)
                                 <p role="alert" class="mt-1 text-xs text-rose-700 dark:text-rose-300">{{ $message }}</p>
                             @enderror
+                            @if($field === 'seo_title')<p class="mt-1 text-[11px] text-stone-500">用于首页标题。</p>@endif
+                            @if($field === 'seo_description')<p class="mt-1 text-[11px] text-stone-500">用于无页面级描述时的回退。</p>@endif
                         </div>
                     @endforeach
                 </div>

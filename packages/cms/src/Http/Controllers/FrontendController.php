@@ -8,6 +8,7 @@ use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\CMS\Models\TaxonomyTerm;
 use AdminFlow\CMS\Services\CommentService;
 use AdminFlow\CMS\Services\FrontendService;
+use AdminFlow\CMS\Services\SeoMetaBuilder;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 
@@ -16,12 +17,13 @@ final class FrontendController extends Controller
     public function __construct(
         private readonly FrontendService $frontend,
         private readonly CommentService $comments,
+        private readonly SeoMetaBuilder $seoBuilder,
     ) {}
 
     public function home(): View
     {
         $posts = $this->frontend->homePosts();
-        $data = $this->baseData() + ['posts' => $posts];
+        $data = $this->baseData() + ['posts' => $posts, 'seo' => $this->seoBuilder->forHome($this->frontend->settings(), $posts)];
         if ($data['theme'] === SiteSettings::THEME_READING) {
             $data += [
                 'latestPost' => $this->frontend->latestPost(),
@@ -47,10 +49,11 @@ final class FrontendController extends Controller
     {
         abort_unless($post->isPublished() && $post->type === $type, 404);
 
-        $post->loadMissing(['category:id,name,slug', 'tags:id,name,slug']);
+        $post->loadMissing(['category:id,name,slug', 'tags:id,name,slug', 'author:id,name', 'coverMedia']);
 
         return view($this->frontend->view('post'), ['isPage' => $type === PostType::PAGE]
         + $this->baseData()
+        + ['seo' => $this->seoBuilder->forContent($this->frontend->settings(), $post)]
         + $this->comments->thread($post));
     }
 
@@ -75,7 +78,7 @@ final class FrontendController extends Controller
 
         return view(
             $this->frontend->view('archive'),
-            $this->baseData() + compact('posts', 'postsByYear') + $this->frontend->profileSidebar($posts->total()),
+            $this->baseData() + compact('posts', 'postsByYear') + ['seo' => $this->seoBuilder->forArchive($this->frontend->settings(), $posts)] + $this->frontend->profileSidebar($posts->total()),
         );
     }
 
@@ -91,6 +94,8 @@ final class FrontendController extends Controller
 
     private function taxonomy(TaxonomyTerm $term, string $label): View
     {
+        $posts = $this->frontend->termPosts($term);
+
         return view(
             $this->frontend->view('taxonomy'),
             $this->baseData()
@@ -98,7 +103,8 @@ final class FrontendController extends Controller
             + [
                 'term' => $term,
                 'kindLabel' => $label,
-                'posts' => $this->frontend->termPosts($term),
+                'posts' => $posts,
+                'seo' => $this->seoBuilder->forTaxonomy($this->frontend->settings(), $term, $label, $posts),
             ],
         );
     }
