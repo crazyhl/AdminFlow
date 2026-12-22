@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat-square&logo=php" alt="PHP Version">
-  <img src="https://img.shields.io/badge/Laravel-11.x%2B-FF2D20?style=flat-square&logo=laravel" alt="Laravel Version">
+  <img src="https://img.shields.io/badge/Laravel-13.x%2B-FF2D20?style=flat-square&logo=laravel" alt="Laravel Version">
   <img src="https://img.shields.io/badge/UI-Tailwind%20%2B%20Preline-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind UI">
   <img src="https://img.shields.io/badge/%E4%BA%A4%E4%BA%92-htmx-336699?style=flat-square" alt="htmx">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-FrankenPHP-00ADD8?style=flat-square" alt="FrankenPHP">
@@ -56,7 +56,7 @@
 
 ### 4. 小核心 + 插件化组织
 * **小核心（Core）**：只负责基础的登录、用户管理、预设角色、仪表盘与统一规范。
-* **业务全靠插件**：首个官方参考插件是 CMS（内容发布系统），支持 Markdown 写作、内置图床、嵌套评论、双主题前台与旧博客平滑导入。后续按需以插件方式扩展其他业务模块。
+* **业务全靠插件**：首个官方参考插件是 CMS（内容发布系统），支持 Markdown 写作、内置图床、嵌套评论、双主题前台、SEO 元信息与界面化 Hugo 导入。后续按需以插件方式扩展其他业务模块。
 * **单实例交付**：每个客户或自用站点拥有独立的数据库与环境配置，数据清晰独立，便于单独备份和迁移。
 
 ---
@@ -89,7 +89,8 @@ adminflow/
 - [x] 插件化权限解耦机制（PermissionRegistry 服务中心与随版本显式加载）。
 - [x] 完整 CMS 插件：Markdown 写作与安全渲染、本地媒体库、评论嵌套与审核、站点设置与导航管理。
 - [x] 默认前台：Profile Rail 与 Reading Room 双主题、RSS、站点地图、页码分页、公开导航，以及带焦点裁剪的响应式媒体封面。
-- [x] Hugo 历史博客导入，支持分类与标签映射、批次报告。运行 `php artisan cms:import-hugo /path/to/hugo` 预检，加 `--apply` 执行导入。源目录须能被 PHP 运行环境读取。
+- [x] 默认前台 SEO：页面级 SEO 标题与描述、共享 head、canonical、Open Graph / Twitter Card、JSON-LD、`robots.txt`、sitemap `lastmod` 与后台/评论片段 noindex。
+- [x] 界面化 Hugo 导入：后台选择「Hugo 导入」→「新建导入」，支持上传 ZIP（上限 200 MB）或填写服务器目录；点击预检后显示上传、解压、预检三阶段进度，核对报告并确认后同步导入。命令行 `php artisan cms:import-hugo` 保持可用。
 - [x] 本地 Sail 验收与备份恢复演练，见 [本地验收与恢复手册](docs/p1-10-local-delivery.md)。
 - [ ] FrankenPHP 部署适配。
 
@@ -120,7 +121,7 @@ docker run --rm \
     laravelsail/php84-composer:latest \
     composer install --ignore-platform-reqs
 
-# 4. 启动本地容器（PHP 8.4 + MySQL 8.4）
+# 4. 启动本地容器（PHP 8.5 + MySQL 8.4）
 ./vendor/bin/sail up -d
 
 # 5. 生成密钥并运行数据库迁移

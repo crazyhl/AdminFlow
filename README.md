@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat-square&logo=php" alt="PHP Version">
-  <img src="https://img.shields.io/badge/Laravel-11.x%2B-FF2D20?style=flat-square&logo=laravel" alt="Laravel Version">
+  <img src="https://img.shields.io/badge/Laravel-13.x%2B-FF2D20?style=flat-square&logo=laravel" alt="Laravel Version">
   <img src="https://img.shields.io/badge/UI-Tailwind%20%2B%20Preline-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind UI">
   <img src="https://img.shields.io/badge/Interactivity-htmx-336699?style=flat-square" alt="htmx">
   <img src="https://img.shields.io/badge/Runtime-FrankenPHP-00ADD8?style=flat-square" alt="FrankenPHP">
@@ -56,7 +56,7 @@ It doesn't try to solve every problem—it focuses on **low hosting costs, easy 
 
 ### 4. Small Core & Pluggable Architecture
 * **Minimal Core**: The core package handles only authentication, user management, preset roles, dashboard scaffolding, and shared contracts.
-* **Feature plugins**: Features live in independent local packages. The first official plugin is a CMS for Markdown writing, media storage, comments, and two public frontend themes. Additional modules (payment, custom business tools) plug in cleanly.
+* **Feature plugins**: Features live in independent local packages. The first official plugin is a CMS for Markdown writing, media storage, comments, two public frontend themes, SEO metadata, and a web-based Hugo import wizard. Additional modules (payment, custom business tools) plug in cleanly.
 * **Single-instance isolation**: Built for dedicated per-client instances and independent databases, making backups, updates, and customer customizations safe and clean.
 
 ---
@@ -87,7 +87,8 @@ adminflow/
 - [x] Plugin boundary & permission decoupling (PermissionRegistry service & explicit provider loading).
 - [x] CMS plugin: Markdown editor, safe rendering, local media library, nested comments, comment moderation, and site settings.
 - [x] Public frontend: Profile Rail and Reading Room themes, RSS, sitemap, numbered pagination, navigation, and responsive media covers with focal-point cropping.
-- [x] Hugo blog import with taxonomy mapping and batch reports. Run `php artisan cms:import-hugo /path/to/hugo` to preview, and add `--apply` to import. The source directory must be accessible to the PHP runtime.
+- [x] Public SEO: per-page SEO titles and descriptions, shared head partial, canonical URLs, Open Graph / Twitter Card, JSON-LD, `robots.txt`, sitemap `lastmod`, and noindex isolation for admin pages and comment fragments.
+- [x] Web Hugo import: open Hugo Import → New Import in the admin, upload a ZIP (up to 200 MB) or enter a server directory, click Preflight to watch upload, extraction and preflight progress, review the report, and confirm the synchronous import. The `php artisan cms:import-hugo` command remains available.
 - [x] Local Sail acceptance and backup/restore drill. See the [local delivery and recovery guide](docs/p1-10-local-delivery.md) (Chinese).
 - [ ] FrankenPHP deployment verification.
 
@@ -118,7 +119,7 @@ docker run --rm \
     laravelsail/php84-composer:latest \
     composer install --ignore-platform-reqs
 
-# 4. Start Sail containers (PHP 8.4 + MySQL 8.4)
+# 4. Start Sail containers (PHP 8.5 + MySQL 8.4)
 ./vendor/bin/sail up -d
 
 # 5. Generate app key and run migrations
