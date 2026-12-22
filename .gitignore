@@ -8,6 +8,7 @@
 # 内部 Agent 设定与私有规划文档
 AGENTS.md
 /plans/
+/docs/superpowers/
 /design-demos/
 .agents/
 .workbuddy/
