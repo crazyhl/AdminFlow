@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Build a release package without rebuilding the runtime image.
+
+Usage: build-release [--root /opt/adminflow] [--id <release-id>] [--source <dir>] [--skip-assets]
+
+Environment overrides:
+  ADMINFLOW_RUNTIME_IMAGE  runtime image tag recorded in manifest
+  ADMINFLOW_COMPOSER_IMAGE pinned Composer build image (default composer:2.11.4)
+  ADMINFLOW_NODE_IMAGE     pinned Node build image (default node:26.8.2-trixie-slim)
+EOF
+}
+
+ROOT="${ADMINFLOW_ROOT:-/opt/adminflow}"
+RELEASE_ID=""
+SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SKIP_ASSETS=0
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --root) ROOT="$2"; shift 2 ;;
+        --id) RELEASE_ID="$2"; shift 2 ;;
+        --source) SOURCE_DIR="$(cd "$2" && pwd)"; shift 2 ;;
+        --skip-assets) SKIP_ASSETS=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+ROOT="$(mkdir -p "$ROOT" && cd "$ROOT" && pwd)"
+
+if [ ! -f "$SOURCE_DIR/artisan" ] || [ ! -f "$SOURCE_DIR/composer.json" ]; then
+    echo "Source directory does not look like an AdminFlow checkout: $SOURCE_DIR" >&2
+    exit 1
+fi
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "docker is required to build production dependencies and assets." >&2
+    exit 1
+fi
+
+COMMIT="$(git -C "$SOURCE_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
+SHORT_SHA="$(git -C "$SOURCE_DIR" rev-parse --short=8 HEAD 2>/dev/null || echo local)"
+if [ -z "$RELEASE_ID" ]; then
+    RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-$SHORT_SHA"
+fi
+if ! printf '%s' "$RELEASE_ID" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+    echo "Release id may only contain letters, numbers, dot, underscore and hyphen." >&2
+    exit 1
+fi
+
+RELEASE_DIR="$ROOT/releases/$RELEASE_ID"
+APP_DIR="$RELEASE_DIR/app"
+if [ -e "$RELEASE_DIR" ]; then
+    echo "Release already exists: $RELEASE_DIR" >&2
+    exit 1
+fi
+
+COMPOSER_IMAGE="${ADMINFLOW_COMPOSER_IMAGE:-composer:2.11.4}"
+NODE_IMAGE="${ADMINFLOW_NODE_IMAGE:-node:26.8.2-trixie-slim}"
+RUNTIME_IMAGE="${ADMINFLOW_RUNTIME_IMAGE:-adminflow-runtime:1.14.2-php8.5.14}"
+
+mkdir -p "$APP_DIR" "$ROOT/shared/storage/app/private/cms/media" \
+    "$ROOT/shared/storage/app/private/cms/imports" \
+    "$ROOT/shared/storage/framework/cache/data" \
+    "$ROOT/shared/storage/framework/sessions" \
+    "$ROOT/shared/storage/framework/views" \
+    "$ROOT/shared/storage/logs" "$ROOT/shared/caddy/data" "$ROOT/shared/caddy/config" \
+    "$ROOT/shared/mysql"
+
+rsync -a \
+    --exclude '.git' --exclude '.env' --exclude '.env.*' \
+    --exclude 'vendor' --exclude 'node_modules' --exclude 'storage' \
+    --exclude 'public/build' --exclude 'public/hot' \
+    --exclude 'data' --exclude 'deploy' --exclude 'design-demos' \
+    --exclude 'plans' --exclude '.agents' --exclude '.workbuddy' \
+    --exclude 'tests' --exclude 'docs' --exclude '.idea' --exclude '.vscode' \
+    --exclude '.openidea' --exclude '.superpowers' --exclude '.DS_Store' \
+    --exclude '.phpunit.result.cache' --exclude 'AGENTS.md' --exclude 'direction-approved.md' \
+    --exclude 'mago.toml' --exclude 'phpunit.xml' --exclude 'docker' --exclude 'docker-compose.yml' \
+    --exclude 'bootstrap/cache/*.php' \
+    --exclude 'public/demo-covers' --exclude 'public/prototypes' --exclude 'public/images/default-post-cover.svg' \
+    "$SOURCE_DIR/" "$APP_DIR/"
+
+mkdir -p "$APP_DIR/bootstrap/cache"
+
+echo "Installing production Composer dependencies..."
+docker run --rm -v "$APP_DIR:/app" -w /app --entrypoint composer "$COMPOSER_IMAGE" \
+    install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress --no-scripts
+
+if [ "$SKIP_ASSETS" -eq 0 ]; then
+    echo "Building frontend assets..."
+    docker run --rm -v "$APP_DIR:/app" -w /app "$NODE_IMAGE" \
+        sh -ec 'npm ci --no-audit --no-fund && npm run build'
+    rm -rf "$APP_DIR/node_modules"
+fi
+
+if [ ! -f "$APP_DIR/public/build/manifest.json" ]; then
+    echo "Missing public/build/manifest.json; assets were not built." >&2
+    exit 1
+fi
+
+cat > "$RELEASE_DIR/manifest.json" <<EOF
+{
+  "id": "$RELEASE_ID",
+  "commit": "$COMMIT",
+  "built_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "runtime_image": "$RUNTIME_IMAGE",
+  "php": "8.5.14",
+  "assets": $([ "$SKIP_ASSETS" -eq 0 ] && printf 'true' || printf 'false')
+}
+EOF
+
+echo "Release ready: $RELEASE_DIR"

@@ -1,0 +1,11 @@
+{$APP_SITE_ADDRESS:localhost} {
+    encode zstd gzip
+    reverse_proxy app:8080 {
+        # 保持 NDJSON 预检进度实时透传，禁止反代缓冲
+        flush_interval -1
+    }
+    log {
+        output stderr
+        format console
+    }
+}

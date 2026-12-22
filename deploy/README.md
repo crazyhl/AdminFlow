@@ -1,0 +1,152 @@
+# AdminFlow 部署与更新手册
+
+适用目标：**1Panel 反代 + 外部 MySQL** 与 **裸 Ubuntu + Docker Compose（应用 + MySQL + Caddy）**。两种模式共用同一个固定运行环境镜像、同一个应用发布包和同一个 `deploy` 切换脚本。
+
+## 1. 版本核对（2026-12-22）
+
+| 组件 | 固定版本 | 说明 |
+| --- | --- | --- |
+| FrankenPHP / PHP | `dunglas/frankenphp:1.14.2-php8.5.14-trixie` | PHP 8.5.14 为当日最新稳定版，镜像固定版本标签 |
+| PHP 扩展 | `pdo_mysql`、`intl`、`zip`、`gd`、`bcmath`、`exif` | 另有自带 curl/mbstring/openssl/opcache 等 |
+| Composer 构建镜像 | `composer:2.11.4` | 仅构建发布包时使用，生产不运行 |
+| Node 构建镜像 | `node:26.8.2-trixie-slim` | 仅构建 Vite 资源时使用，生产镜像无 Node |
+| Caddy（standalone 反代） | `caddy:2.11.9-alpine` | 仅独立 Ubuntu 栈使用；1Panel 用其 OpenResty |
+| MySQL（standalone 本地验证） | `mysql:9.7.4` | LTS 固定测试版本。注意 Docker Hub `mysql:latest` 当前为 `26.10.0.1`（innovation）；正式采用前按项目版本策略由用户确认并固定目标版本/摘要 |
+| Laravel / 整体版本 | Laravel 13.x、APP_VERSION `0.9.0` | 以仓库配置与发布标签为准 |
+
+生产升级 PHP/FrankenPHP/系统依赖时才重建运行环境镜像；日常业务代码发布不重建镜像。
+
+## 2. 服务器目录
+
+```text
+/opt/adminflow/
+  deploy/                   # 本目录内容（1panel/ standalone/ runtime/ bin/ env/）
+  releases/
+    <release-id>/
+      app/                  # 代码、vendor（无 dev）、public/build
+      manifest.json
+  current -> releases/<release-id>
+  shared/
+    backend.env             # 环境变量（chmod 600，不提交）
+    storage/                # 持久化 storage（媒体、导入临时目录、日志、views）
+    caddy/                  # standalone Caddy 证书与状态
+    mysql/                  # standalone MySQL 数据目录
+  backups/                  # 数据库/上传备份暂存，另存异机副本
+```
+
+- 容器挂载整个 `/opt/adminflow` 到相同绝对路径；切换 `current` 符号链接后重启/重建应用容器即可切换代码。
+- 每个 release 的 `app/storage` 使用相对软链 `../../../shared/storage`，宿主与容器路径一致。
+- 应用容器以 `www-data`（uid/gid 33）运行；`deploy` 脚本通过一次性 root 容器整理必要挂载目录属主，不整目录 chmod 777。
+- Laravel 缓存文件写入 release 的 `bootstrap/cache`（`package:discover`、`config:cache`）与 `shared/storage/framework/views`；不启用 `route:cache`（`routes/web.php` 含闭包路由）。
+
+## 3. 首次安装
+
+### 公共准备
+
+```bash
+mkdir -p /opt/adminflow
+cp -R deploy /opt/adminflow/deploy
+cp /opt/adminflow/deploy/env/backend.env.example /opt/adminflow/shared/backend.env 2>/dev/null || {
+  mkdir -p /opt/adminflow/shared
+  cp /opt/adminflow/deploy/env/backend.env.example /opt/adminflow/shared/backend.env
+}
+chmod 600 /opt/adminflow/shared/backend.env
+# 编辑 backend.env：APP_KEY、APP_URL、数据库账号密码、APP_SITE_ADDRESS 等
+```
+
+生成稳定 `APP_KEY`（仅首次）：`php artisan key:generate --show` 或在任意 PHP 8.5 容器执行 `openssl rand -base64 32` 后写成 `base64:...`。
+
+构建固定运行环境镜像（首次或 PHP/扩展版本变更时）：
+
+```bash
+# 1Panel
+docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml build app
+# 裸 Ubuntu
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml build app
+```
+
+构建应用发布包（在源码 checkout 或 CI 构建机执行；需要 Docker 与 rsync）：
+
+```bash
+ADMINFLOW_ROOT=/opt/adminflow ./deploy/bin/build-release --source . --id 20261222-001
+# 若在远端构建，将 /opt/adminflow/releases/20261222-001 与 manifest.json 传到服务器同一路径
+```
+
+首次发布并迁移（短暂维护窗口）：
+
+```bash
+# 模式一：1Panel（需先在 1Panel 建库、账号，把 OpenResty 与 MySQL 加入同一网络）
+/opt/adminflow/deploy/bin/deploy 20261222-001 --mode 1panel --root /opt/adminflow
+docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml exec app php artisan migrate --force
+docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml exec app php artisan adminflow:admin-init
+
+# 模式二：裸 Ubuntu（应用 + MySQL + Caddy）
+/opt/adminflow/deploy/bin/deploy 20261222-001 --mode standalone --root /opt/adminflow
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml exec app php artisan migrate --force
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml exec app php artisan adminflow:admin-init
+```
+
+### 1Panel 配置要点
+
+1. 复制 `deploy/1panel/.env.example` 为 `deploy/1panel/.env`，填写实际 Docker 网络名（用 `docker network ls` / 容器 `docker inspect` 核对 OpenResty 与 MySQL 所在网络，不能猜 `1panel-network`）。若 MySQL 不在同一网络，将 MySQL 容器加入应用网络或在 Compose 追加第二 external network 并设置 `DB_HOST`。
+2. `shared/backend.env` 的 `DB_HOST` 填 MySQL 容器名/可达别名，数据库为 1Panel 独立新建的 AdminFlow 库。
+3. 1Panel 创建反向代理站点，上游填 `http://adminflow-gateway:8080`（Compose 已给 app 固定网络别名 `adminflow-gateway`）。OpenResty/代理需设置：
+   - `client_max_body_size 220m;`（上传 200 MB ZIP）
+   - `proxy_buffering off;` 与 `proxy_read_timeout 900s;`（NDJSON 预检进度与同步导入）
+   - `proxy_set_header Host $host;`、`X-Real-IP $remote_addr`、`X-Forwarded-For $proxy_add_x_forwarded_for`、`X-Forwarded-Proto $scheme`、`X-Forwarded-Host $host`、`X-Forwarded-Port $server_port`
+4. TLS 由 1Panel 终止，应用容器不暴露宿主机端口；确认 `APP_URL=https://域名`、`SESSION_SECURE_COOKIE=true`、`TRUSTED_PROXIES=*`（应用不直接暴露，仅内网代理可达）。
+5. 在 1Panel 设置 MySQL/持久目录备份任务，另将 `shared/storage` 与 `shared/backend.env` 纳入受控备份；1Panel 网站备份不等同于数据库+挂载目录都已备份。
+
+### 裸 Ubuntu Docker 配置要点
+
+```bash
+apt-get update && apt-get install -y docker.io docker-compose-v2  # 或 Docker 官方安装方式
+# 确认 docker 服务启用；复制 deploy，准备 backend.env，设置 APP_SITE_ADDRESS=域名
+cp /opt/adminflow/deploy/standalone/.env.example /opt/adminflow/deploy/standalone/.env
+# 编辑 standalone/.env：ADMINFLOW_HTTP_PORT/HTTPS_PORT、镜像标签等
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml up -d
+```
+
+- 生产域名填写 `shared/backend.env` 的 `APP_SITE_ADDRESS=blog.example.com`，Caddy 自动申请 HTTPS 证书；证书持久化在 `shared/caddy`。本机无域名测试可设 `APP_SITE_ADDRESS=http://localhost`。
+- Caddy `reverse_proxy` 已设置 `flush_interval -1` 保持预检 NDJSON 实时透传；PHP 上传上限已由运行镜像配置为 210M/220M。
+- 防火墙只放行 80/443（以及运维所需 SSH），不要暴露 3306；MySQL 只在 Compose 内部网络。
+- 备份：定期 `docker compose exec -T mysql mysqldump ...`（或进入容器导出）+ 打包 `shared/storage`，保存 `shared/backend.env` 到安全位置；恢复演练在隔离目录/实例执行。
+
+## 4. 日常更新与回退
+
+```bash
+# 1) 构建新 release（不重建运行环境镜像）
+./deploy/bin/build-release --source /path/to/source --root /opt/adminflow --id <new-id>
+# 如远端构建，上传 releases/<new-id> 到服务器
+
+# 2) 切换并重启应用；脚本会刷新 package/config/view 缓存、检查 /up 健康
+/opt/adminflow/deploy/bin/deploy <new-id> --mode 1panel --root /opt/adminflow
+/opt/adminflow/deploy/bin/deploy <new-id> --mode standalone --root /opt/adminflow
+
+# 3) 涉及数据库结构变更时（先备份，窗口内执行）
+docker compose -f /opt/adminflow/deploy/<mode>/docker-compose.yml exec app php artisan migrate --force
+
+# 4) 回退（不自动回滚数据库）
+/opt/adminflow/deploy/bin/deploy <previous-id> --mode <mode> --root /opt/adminflow
+```
+
+- 仅当 PHP、扩展或系统依赖变化时重建运行环境镜像并更新镜像标签：`deploy <id> --mode <mode> --build`。
+- 旧 release 保留最近 3 个成功版本；不要删除 `current`、上一版及 `shared`。
+- 更新前先在测试实例验证；正式数据不在压测/演练中破坏性使用。
+
+## 5. 本地验证与正式服务器验收
+
+本机验证记录见 [`docs/deploy-local-verification.md`](../docs/deploy-local-verification.md)。真实服务器验收时请按以下清单补齐：
+
+### 1Panel 实测清单
+- [ ] 用与 1Panel 共存的外部网络与 MySQL 实例启动 app，`docker compose ps` 确认 app 无宿主机端口发布且 healthy。
+- [ ] OpenResty 代理 `adminflow-gateway:8080`，HTTPS 登录、后台页面、CSRF 写请求、Cookie Secure 正确。
+- [ ] `/up`、`/robots.txt`、`/sitemap.xml`、前台文章/图片、媒体上传、评论、Hugo ZIP 上传与 NDJSON 预检进度、确认导入正常。
+- [ ] `client_max_body_size` 与 PHP 210M/220M 一致；同步导入不被代理超时/缓冲截断。
+- [ ] 更新一个新 release 后健康通过，回退旧 release 健康通过，数据库备份可恢复。
+
+### 裸 Ubuntu Docker 实测清单
+- [ ] 全新 Ubuntu 安装 Docker/Compose，按首次安装步骤启动应用 + MySQL + Caddy。
+- [ ] 域名 HTTPS 自动签发，HTTP→HTTPS、`APP_URL`、Secure Cookie、CSRF、图片/媒体、评论、Hugo 界面导入正常。
+- [ ] `shared/mysql`、`shared/storage`、`shared/caddy` 在容器重建后保留；`deploy` 更新与回退正常。
+- [ ] 备份恢复演练：备份库 + `shared/storage` 恢复到隔离实例，文章/媒体/评论可读。

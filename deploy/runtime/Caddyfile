@@ -1,0 +1,16 @@
+{
+    admin off
+    auto_https off
+    persist_config off
+}
+
+:8080 {
+    root * /opt/adminflow/current/app/public
+    php_server {
+        try_files {path} index.php
+    }
+    log {
+        output stderr
+        format console
+    }
+}

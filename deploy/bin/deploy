@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Activate a prepared release, restart the app container and verify /up.
+
+Usage: deploy <release-id> --mode <1panel|standalone> [--root /opt/adminflow] [--build] [--skip-health]
+
+Options:
+  --mode 1panel     app container only; join external OpenResty/MySQL network
+  --mode standalone app + MySQL + Caddy stack
+  --build           rebuild the fixed runtime image before starting (runtime changes only)
+EOF
+}
+
+if [ "$#" -lt 1 ]; then
+    usage >&2
+    exit 2
+fi
+
+RELEASE_ID="$1"
+shift
+MODE=""
+ROOT="${ADMINFLOW_ROOT:-/opt/adminflow}"
+BUILD=0
+SKIP_HEALTH=0
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --mode) MODE="$2"; shift 2 ;;
+        --root) ROOT="$2"; shift 2 ;;
+        --build) BUILD=1; shift ;;
+        --skip-health) SKIP_HEALTH=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+ROOT="$(mkdir -p "$ROOT" && cd "$ROOT" && pwd)"
+
+if [ "$MODE" != "1panel" ] && [ "$MODE" != "standalone" ]; then
+    echo "--mode must be 1panel or standalone." >&2
+    exit 2
+fi
+if ! printf '%s' "$RELEASE_ID" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+    echo "Invalid release id." >&2
+    exit 2
+fi
+
+DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COMPOSE_FILE="$DEPLOY_DIR/$MODE/docker-compose.yml"
+RELEASE_DIR="$ROOT/releases/$RELEASE_ID"
+APP_DIR="$RELEASE_DIR/app"
+if [ ! -f "$COMPOSE_FILE" ]; then
+    echo "Missing compose file: $COMPOSE_FILE" >&2
+    exit 1
+fi
+if [ ! -f "$APP_DIR/artisan" ] || [ ! -f "$APP_DIR/vendor/autoload.php" ]; then
+    echo "Release is incomplete: $RELEASE_DIR" >&2
+    exit 1
+fi
+if [ ! -f "$APP_DIR/public/build/manifest.json" ]; then
+    echo "Release is missing built assets: $APP_DIR/public/build/manifest.json" >&2
+    exit 1
+fi
+if [ ! -f "$ROOT/shared/backend.env" ]; then
+    echo "Missing env file: $ROOT/shared/backend.env" >&2
+    exit 1
+fi
+
+export ADMINFLOW_ROOT="$ROOT"
+
+mkdir -p "$ROOT/shared/storage/app/private/cms/media" \
+    "$ROOT/shared/storage/app/private/cms/imports" \
+    "$ROOT/shared/storage/framework/cache/data" \
+    "$ROOT/shared/storage/framework/sessions" \
+    "$ROOT/shared/storage/framework/views" \
+    "$ROOT/shared/storage/logs" "$ROOT/shared/caddy/data" "$ROOT/shared/caddy/config" \
+    "$ROOT/shared/mysql"
+chmod 750 "$ROOT/shared" "$ROOT/shared/storage" "$ROOT/shared/storage/app" \
+    "$ROOT/shared/storage/framework" "$ROOT/shared/storage/logs" 2>/dev/null || true
+
+# 业务代码版本只通过 releases/current 切换，持久化 storage 使用相对软链，宿主与容器路径一致。
+if [ -L "$APP_DIR/storage" ]; then
+    rm "$APP_DIR/storage"
+elif [ -e "$APP_DIR/storage" ]; then
+    rm -rf "$APP_DIR/storage"
+fi
+ln -s ../../../shared/storage "$APP_DIR/storage"
+mkdir -p "$APP_DIR/bootstrap/cache"
+rm -f "$APP_DIR/bootstrap/cache/"*.php
+
+ln -sfn "releases/$RELEASE_ID" "$ROOT/current"
+
+compose() {
+    docker compose -f "$COMPOSE_FILE" "$@"
+}
+
+if [ "$BUILD" -eq 1 ]; then
+    compose build app
+fi
+
+# 应用容器以 www-data（uid/gid 33）运行；用一次性 root 容器整理挂载目录属主，
+# 宿主部署用户无需为容器 UID 手工 chown，也不放宽为 777。
+compose run --rm --no-deps --user root app chown -R 33:33 \
+    /opt/adminflow/shared/storage /opt/adminflow/shared/caddy \
+    /opt/adminflow/current/app/bootstrap/cache
+
+echo "Refreshing Laravel caches for release $RELEASE_ID..."
+compose run --rm --no-deps app php artisan package:discover --ansi
+compose run --rm --no-deps app php artisan config:cache
+compose run --rm --no-deps app php artisan view:cache
+
+echo "Starting app container for $MODE..."
+compose up -d --force-recreate app
+if [ "$MODE" = "standalone" ]; then
+    compose up -d caddy
+fi
+
+if [ "$SKIP_HEALTH" -eq 0 ]; then
+    healthy=0
+    for _ in $(seq 1 30); do
+        if compose exec -T app curl -fsS http://127.0.0.1:8080/up >/dev/null 2>&1; then
+            healthy=1
+            break
+        fi
+        sleep 1
+    done
+    if [ "$healthy" -ne 1 ]; then
+        echo "Health check failed for release $RELEASE_ID. Previous release remains in $ROOT/releases." >&2
+        exit 1
+    fi
+fi
+
+echo "Deployed release $RELEASE_ID (mode=$MODE, current -> releases/$RELEASE_ID)."
+echo "Rollback: deploy <previous-release-id> --mode $MODE --root $ROOT"
