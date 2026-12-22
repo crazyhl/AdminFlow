@@ -65,17 +65,86 @@ docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml build app
 docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml build app
 ```
 
-构建应用发布包（在源码 checkout 或 CI 构建机执行；需要 Docker 与 rsync）：
+### 本机交叉构建并推送运行环境镜像
+
+生产服务器为 `linux/amd64` 时，可在本机用 Docker Buildx 构建并推送运行环境镜像。脚本不会保存 Docker Hub 用户名、令牌或仓库名。
 
 ```bash
-ADMINFLOW_ROOT=/opt/adminflow ./deploy/bin/build-release --source . --id 20261222-001
-# 若在远端构建，将 /opt/adminflow/releases/20261222-001 与 manifest.json 传到服务器同一路径
+docker login
+./deploy/runtime/build-and-push.sh <dockerhub-user>/<repository> <tag>
 ```
+
+脚本固定使用 `linux/amd64`、`deploy/runtime/Dockerfile` 和 `deploy/runtime` 构建上下文，并直接执行 `docker buildx build --push`。需要指定已有 Buildx builder 时，设置 `BUILDER`：
+
+```bash
+BUILDER=<builder-name> ./deploy/runtime/build-and-push.sh <dockerhub-user>/<repository> <tag>
+```
+
+服务器不要重新构建镜像。先把 `ADMINFLOW_RUNTIME_IMAGE` 设置为刚推送的完整镜像地址，再拉取并以 `--no-build` 启动。
+
+```bash
+export ADMINFLOW_RUNTIME_IMAGE=<dockerhub-user>/<repository>:<tag>
+
+# 1Panel
+docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml pull app
+docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml up -d --no-build
+
+# 裸 Ubuntu
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml pull app
+docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml up -d --no-build
+```
+
+### 本机构建业务 release
+
+运行环境镜像和业务 release 分开发布。运行环境镜像包含 FrankenPHP、PHP 扩展和系统依赖；业务 release 包含应用代码、生产 Composer 依赖、前端构建产物和 `manifest.json`。
+
+在项目源码根目录执行。构建过程使用固定的 Composer 和 Node Docker 镜像，不要求本机安装 PHP、Composer 或 Node：
+
+```bash
+export ADMINFLOW_RUNTIME_IMAGE=<dockerhub-user>/<repository>:<runtime-tag>
+
+./deploy/bin/build-release \
+  --source . \
+  --root ./data/release-out \
+  --id 20261222-002
+```
+
+生成目录结构：
+
+```text
+data/release-out/releases/20261222-002/
+├── app/
+│   ├── artisan
+│   ├── vendor/
+│   └── public/build/manifest.json
+└── manifest.json
+```
+
+将整个 release 目录上传到服务器。不要只上传 `app/`：
+
+```bash
+rsync -az \
+  ./data/release-out/releases/20261222-002/ \
+  user@server:/opt/adminflow/releases/20261222-002/
+```
+
+服务器部署。不要加 `--build`，否则会在服务器重新构建运行环境镜像：
+
+```bash
+sudo env \
+  ADMINFLOW_RUNTIME_IMAGE=<dockerhub-user>/<repository>:<runtime-tag> \
+  /opt/adminflow/deploy/bin/deploy \
+  20261222-002 \
+  --mode 1panel \
+  --root /opt/adminflow
+```
+
+裸 Ubuntu 将 `--mode 1panel` 改为 `--mode standalone`。
 
 首次发布并迁移（短暂维护窗口）：
 
 ```bash
-# 模式一：1Panel（需先在 1Panel 建库、账号，把 OpenResty 与 MySQL 加入同一网络）
+# 模式一：1Panel（需先在 1Panel 建库和账号，并让应用加入 MySQL 所在网络）
 /opt/adminflow/deploy/bin/deploy 20261222-001 --mode 1panel --root /opt/adminflow
 docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml exec app php artisan migrate --force
 docker compose -f /opt/adminflow/deploy/1panel/docker-compose.yml exec app php artisan adminflow:admin-init
@@ -88,13 +157,13 @@ docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml exec app p
 
 ### 1Panel 配置要点
 
-1. 复制 `deploy/1panel/.env.example` 为 `deploy/1panel/.env`，填写实际 Docker 网络名（用 `docker network ls` / 容器 `docker inspect` 核对 OpenResty 与 MySQL 所在网络，不能猜 `1panel-network`）。若 MySQL 不在同一网络，将 MySQL 容器加入应用网络或在 Compose 追加第二 external network 并设置 `DB_HOST`。
+1. 复制 `deploy/1panel/.env.example` 为 `deploy/1panel/.env`，按需设置 `ADMINFLOW_APP_PORT`。1Panel OpenResty 使用 `host` 网络时，应用仅将 8080 绑定到宿主机回环地址，避免直接暴露公网。
 2. `shared/backend.env` 的 `DB_HOST` 填 MySQL 容器名/可达别名，数据库为 1Panel 独立新建的 AdminFlow 库。
-3. 1Panel 创建反向代理站点，上游填 `http://adminflow-gateway:8080`（Compose 已给 app 固定网络别名 `adminflow-gateway`）。OpenResty/代理需设置：
+3. 1Panel 创建反向代理站点，上游填 `http://127.0.0.1:18080`。OpenResty/代理需设置：
    - `client_max_body_size 220m;`（上传 200 MB ZIP）
    - `proxy_buffering off;` 与 `proxy_read_timeout 900s;`（NDJSON 预检进度与同步导入）
    - `proxy_set_header Host $host;`、`X-Real-IP $remote_addr`、`X-Forwarded-For $proxy_add_x_forwarded_for`、`X-Forwarded-Proto $scheme`、`X-Forwarded-Host $host`、`X-Forwarded-Port $server_port`
-4. TLS 由 1Panel 终止，应用容器不暴露宿主机端口；确认 `APP_URL=https://域名`、`SESSION_SECURE_COOKIE=true`、`TRUSTED_PROXIES=*`（应用不直接暴露，仅内网代理可达）。
+4. TLS 由 1Panel 终止，应用端口仅绑定宿主机回环地址；确认 `APP_URL=https://域名`、`SESSION_SECURE_COOKIE=true`、`TRUSTED_PROXIES=*`（应用不直接暴露，仅内网代理可达）。
 5. 在 1Panel 设置 MySQL/持久目录备份任务，另将 `shared/storage` 与 `shared/backend.env` 纳入受控备份；1Panel 网站备份不等同于数据库+挂载目录都已备份。
 
 ### 裸 Ubuntu Docker 配置要点
@@ -115,9 +184,13 @@ docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml up -d
 ## 4. 日常更新与回退
 
 ```bash
-# 1) 构建新 release（不重建运行环境镜像）
-./deploy/bin/build-release --source /path/to/source --root /opt/adminflow --id <new-id>
-# 如远端构建，上传 releases/<new-id> 到服务器
+# 1) 在源码 checkout 或 CI 构建机生成新 release（不重建运行环境镜像）
+ADMINFLOW_RUNTIME_IMAGE=<dockerhub-user>/<repository>:<runtime-tag> \
+  ./deploy/bin/build-release \
+  --source /path/to/source \
+  --root /path/to/data/release-out \
+  --id <new-id>
+# 上传 /path/to/data/release-out/releases/<new-id>/ 到服务器的 /opt/adminflow/releases/<new-id>/
 
 # 2) 切换并重启应用；脚本会刷新 package/config/view 缓存、检查 /up 健康
 /opt/adminflow/deploy/bin/deploy <new-id> --mode 1panel --root /opt/adminflow
@@ -139,8 +212,8 @@ docker compose -f /opt/adminflow/deploy/<mode>/docker-compose.yml exec app php a
 本机验证记录见 [`docs/deploy-local-verification.md`](../docs/deploy-local-verification.md)。真实服务器验收时请按以下清单补齐：
 
 ### 1Panel 实测清单
-- [ ] 用与 1Panel 共存的外部网络与 MySQL 实例启动 app，`docker compose ps` 确认 app 无宿主机端口发布且 healthy。
-- [ ] OpenResty 代理 `adminflow-gateway:8080`，HTTPS 登录、后台页面、CSRF 写请求、Cookie Secure 正确。
+- [ ] 用与 1Panel 共存的外部网络与 MySQL 实例启动 app，`docker compose ps` 确认 app 仅发布宿主机回环端口且 healthy。
+- [ ] OpenResty 代理 `http://127.0.0.1:18080`，HTTPS 登录、后台页面、CSRF 写请求、Cookie Secure 正确。
 - [ ] `/up`、`/robots.txt`、`/sitemap.xml`、前台文章/图片、媒体上传、评论、Hugo ZIP 上传与 NDJSON 预检进度、确认导入正常。
 - [ ] `client_max_body_size` 与 PHP 210M/220M 一致；同步导入不被代理超时/缓冲截断。
 - [ ] 更新一个新 release 后健康通过，回退旧 release 健康通过，数据库备份可恢复。
