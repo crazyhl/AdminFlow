@@ -12,7 +12,7 @@
 | Node 构建镜像 | `node:26.8.2-trixie-slim` | 仅构建 Vite 资源时使用，生产镜像无 Node |
 | Caddy（standalone 反代） | `caddy:2.11.9-alpine` | 仅独立 Ubuntu 栈使用；1Panel 用其 OpenResty |
 | MySQL（standalone 本地验证） | `mysql:9.7.4` | LTS 固定测试版本。注意 Docker Hub `mysql:latest` 当前为 `26.10.0.1`（innovation）；正式采用前按项目版本策略由用户确认并固定目标版本/摘要 |
-| Laravel / 整体版本 | Laravel 13.x、APP_VERSION `0.10.0` | 以仓库配置与发布标签为准 |
+| Laravel / 整体版本 | Laravel 13.x、APP_VERSION `0.10.1` | 以仓库配置与发布标签为准 |
 
 生产升级 PHP/FrankenPHP/系统依赖时才重建运行环境镜像；日常业务代码发布不重建镜像。
 
