@@ -33,6 +33,11 @@ final class AuditDictionary
                 'label' => '系统初始化',
                 'desc' => '执行管理员初始建号与安全校验',
             ],
+            'core.settings.update' => [
+                'module' => '系统底座',
+                'label' => '更新系统设置',
+                'desc' => '修改 Core 全局设置（如 ICP 备案号）',
+            ],
 
             // 身份认证
             'auth.login_success' => [
@@ -148,6 +153,11 @@ final class AuditDictionary
                 'module' => '创作工坊',
                 'label' => 'Hugo博客迁移',
                 'desc' => '执行 Hugo 外部内容批量解析导入',
+            ],
+            'cms.settings.update' => [
+                'module' => '创作工坊',
+                'label' => '更新站点设置',
+                'desc' => '修改 CMS 站点资料、SEO 与备案号覆盖',
             ],
         ];
     }

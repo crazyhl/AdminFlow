@@ -1,5 +1,5 @@
 <section id="site-settings" class="space-y-5">
-    <x-admin::page-header title="站点设置" description="维护站点资料和默认 SEO 文案。" />
+    <x-admin::page-header title="站点设置" description="维护站点资料、默认 SEO 与备案号覆盖。" />
     <form method="POST" action="{{ route('admin.cms.settings.update') }}" hx-post="{{ route('admin.cms.settings.update') }}"
           hx-target="#site-settings" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']"
           class="max-w-4xl rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#202020] overflow-hidden">
@@ -8,6 +8,7 @@
         @foreach([
             '站点信息' => ['site_name' => ['站点名称', 80, false], 'site_description' => ['站点简介', 200, true]],
             '默认 SEO' => ['seo_title' => ['默认 SEO 标题', 120, false], 'seo_description' => ['默认 SEO 描述', 250, true]],
+            '备案号覆盖' => ['icp_number' => ['ICP 备案号（可选，留空沿用全局）', 64, false]],
         ] as $section => $fields)
             <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-4 p-5 border-b border-stone-200 dark:border-stone-800">
                 <h2 class="text-xs font-semibold">{{ $section }}</h2>
@@ -29,6 +30,7 @@
                             @enderror
                             @if($field === 'seo_title')<p class="mt-1 text-[11px] text-stone-500">用于首页标题。</p>@endif
                             @if($field === 'seo_description')<p class="mt-1 text-[11px] text-stone-500">用于无页面级描述时的回退。</p>@endif
+                            @if($field === 'icp_number')<p class="mt-1 text-[11px] text-stone-500 dark:text-stone-400">仅覆盖前台页脚显示；留空时沿用 Core 系统设置中的全局 ICP 备案号。后台页脚始终显示 Core 全局值。</p>@endif
                         </div>
                     @endforeach
                 </div>

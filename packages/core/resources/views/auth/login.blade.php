@@ -107,6 +107,11 @@
         <div class="text-center text-[11px] text-stone-400 dark:text-stone-500 font-mono">
             PHP 8.5 · Laravel 13 · Nordic Minimal
         </div>
+        @if(filled($coreIcpNumber ?? null))
+            <div class="text-center text-[11px]">
+                @include('adminflow-core::layouts.partials.icp-link', ['class' => 'font-mono text-stone-400 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300'])
+            </div>
+        @endif
     </div>
 
 </body>

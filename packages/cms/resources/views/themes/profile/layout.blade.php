@@ -23,16 +23,7 @@
 <main class="shell">
     @yield('content')
 </main>
-<footer>
-    <div class="shell">
-        <span>© {{ now()->year }} {{ $settings->site_name }}</span>
-        <span>
-            <a href="{{ route('cms.archive') }}">归档</a> ·
-            <a href="{{ route('cms.feed') }}">RSS</a> ·
-            <a href="{{ route('cms.sitemap') }}">站点地图</a>
-        </span>
-    </div>
-</footer>
+@include('adminflow-cms::themes.shared.footer')
 <div id="af-toast" class="af-toast" data-type="info" hidden></div>
 </body>
 </html>

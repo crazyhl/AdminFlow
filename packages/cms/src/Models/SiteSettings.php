@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $site_description
  * @property string|null $seo_title
  * @property string|null $seo_description
+ * @property string|null $icp_number
  * @property string $frontend_theme
  * @property bool $comments_auto_approve
  */
@@ -32,6 +33,7 @@ final class SiteSettings extends Model
         'site_description',
         'seo_title',
         'seo_description',
+        'icp_number',
         'frontend_theme',
         'comments_auto_approve',
     ];

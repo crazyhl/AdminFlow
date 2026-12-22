@@ -30,6 +30,12 @@
                     <i class="bi bi-clock-history text-sm shrink-0"></i>
                     <span class="sidebar-label truncate">操作审计日志</span>
                 </a>
+                @can('core.settings.manage')
+                    <a href="{{ route('admin.settings.edit') }}" class="sidebar-nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded-md font-medium {{ request()->routeIs('admin.settings.*') ? 'bg-stone-200/70 dark:bg-stone-800 text-stone-900 dark:text-stone-100' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/40 dark:hover:bg-stone-800/60' }} mt-0.5 transition-colors" title="系统设置">
+                        <i class="bi bi-sliders text-sm shrink-0"></i>
+                        <span class="sidebar-label truncate">系统设置</span>
+                    </a>
+                @endcan
             </div>
 
             <div>

@@ -34,6 +34,7 @@ final class SiteSettingsController extends Controller
                     'site_description' => ['nullable', 'string', 'max:200'],
                     'seo_title' => ['nullable', 'string', 'max:120'],
                     'seo_description' => ['nullable', 'string', 'max:250'],
+                    'icp_number' => ['nullable', 'string', 'max:64'],
                     'frontend_theme' => ['nullable', 'string', 'in:profile,reading'],
                     'comments_auto_approve' => ['nullable', 'boolean'],
                 ],
@@ -43,6 +44,7 @@ final class SiteSettingsController extends Controller
                     'site_description' => '站点简介',
                     'seo_title' => '默认 SEO 标题',
                     'seo_description' => '默认 SEO 描述',
+                    'icp_number' => 'ICP 备案号',
                     'frontend_theme' => '前台主题',
                     'comments_auto_approve' => '评论自动通过',
                 ],
@@ -53,6 +55,7 @@ final class SiteSettingsController extends Controller
                 'site_description',
                 'seo_title',
                 'seo_description',
+                'icp_number',
                 'frontend_theme',
                 'comments_auto_approve',
             ];

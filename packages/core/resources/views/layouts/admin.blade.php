@@ -45,6 +45,11 @@
         <main class="@yield('main_class', 'p-6 lg:p-8 w-full space-y-8')">
             @yield('content')
         </main>
+
+        <footer class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/60 px-6 py-4 text-[11px] text-stone-400 dark:border-stone-800 dark:text-stone-500 lg:px-8">
+            <span>© {{ now()->year }} AdminFlow</span>
+            @include('adminflow-core::layouts.partials.icp-link', ['class' => 'font-mono hover:text-stone-600 dark:hover:text-stone-300'])
+        </footer>
     </div>
 
     @stack('scripts')

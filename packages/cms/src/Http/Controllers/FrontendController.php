@@ -89,6 +89,7 @@ final class FrontendController extends Controller
             'settings' => $this->frontend->settings(),
             'navigation' => $this->frontend->navigation(),
             'theme' => $this->frontend->theme(),
+            'icpNumber' => $this->frontend->icpNumber(),
         ];
     }
 

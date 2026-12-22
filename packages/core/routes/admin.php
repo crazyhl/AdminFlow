@@ -2,6 +2,7 @@
 
 use AdminFlow\Core\Http\Controllers\AuditLogController;
 use AdminFlow\Core\Http\Controllers\AuthController;
+use AdminFlow\Core\Http\Controllers\CoreSettingsController;
 use AdminFlow\Core\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,10 @@ Route::prefix('admin')
                     );
                     Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
                 });
+
+            // 系统设置（Core 全局配置）
+            Route::get('settings', [CoreSettingsController::class, 'edit'])->name('admin.settings.edit');
+            Route::patch('settings', [CoreSettingsController::class, 'update'])->name('admin.settings.update');
 
             // 操作审计日志管理 (中文化全量流水与筛选)
             Route::prefix('audit-logs')

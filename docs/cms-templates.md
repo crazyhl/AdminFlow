@@ -26,6 +26,7 @@
 | Profile 侧栏和 Reading 首页 | `$popularTags` 按关联的全站公开文章数量降序排列，同数按标签 ID 升序，最多 6 个。不计独立页面、草稿和未到发布时间的文章。 |
 | 文章和独立页面详情 | `$post` 已加载分类、完整标签、作者与封面媒体，`$isPage` 标明是否为独立页面。 |
 | 页面 head | `$seo` 提供 `title`、`description`、`canonical`、`robots`、`ogType`、`imageUrl`、`imageAlt` 和 `schemas`；官方主题通过 `themes.shared.head` 统一输出。 |
+| 公共页脚 | `$icpNumber` 为最终展示的 ICP 备案号：CMS 站点设置优先，留空回退 Core 全局设置，均为空时不显示；官方主题通过 `themes.shared.footer` 输出。 |
 | 评论区和回复片段 | `$canComment` 控制评论表单，节点的 `can_reply` 控制回复入口。提交时后端仍须重新校验资格。 |
 
 ## 验收

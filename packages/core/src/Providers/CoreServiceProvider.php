@@ -5,6 +5,7 @@ namespace AdminFlow\Core\Providers;
 use AdminFlow\Core\Commands\AdminInitCommand;
 use AdminFlow\Core\Http\Middleware\AuthenticateAdmin;
 use AdminFlow\Core\Models\AuditLog;
+use AdminFlow\Core\Models\CoreSetting;
 use AdminFlow\Core\Models\User;
 use AdminFlow\Core\Policies\AuditLogPolicy;
 use AdminFlow\Core\Policies\UserPolicy;
@@ -64,6 +65,7 @@ class CoreServiceProvider extends ServiceProvider
         // 注册授权策略
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+        Gate::define('core.settings.manage', static fn(User $user): bool => $user->isSuperAdmin());
 
         // 注册后台通用 Blade 组件命名空间 (使用 <x-admin::组件名>)
         Blade::anonymousComponentPath(__DIR__ . '/../../resources/views/components', 'admin');
@@ -84,6 +86,14 @@ class CoreServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../../config/adminflow.php' => config_path('adminflow.php'),
         ], 'adminflow-config');
+
+        // 后台布局与登录页共用 Core 全局 ICP 备案号
+        View::composer([
+            'adminflow-core::layouts.admin',
+            'adminflow-core::auth.login',
+        ], static function (\Illuminate\View\View $view): void {
+            $view->with('coreIcpNumber', CoreSetting::current()->icp_number);
+        });
 
         // 侧边栏公共视图合成器 (解耦 Blade 视图对 Model 的直接依赖)
         View::composer('adminflow-core::layouts.partials.sidebar', function (\Illuminate\View\View $view): void {

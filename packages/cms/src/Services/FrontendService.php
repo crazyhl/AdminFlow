@@ -10,6 +10,7 @@ use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Models\SiteSettings;
 use AdminFlow\CMS\Models\TaxonomyTerm;
 use AdminFlow\CMS\Support\PostCard;
+use AdminFlow\Core\Models\CoreSetting;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -26,6 +27,25 @@ final class FrontendService
         }
 
         return $settings;
+    }
+
+    public function icpNumber(): ?string
+    {
+        $cms = trim((string) ($this->settings()->icp_number ?? ''));
+        if ($cms !== '') {
+            return $cms;
+        }
+
+        $attributes = request()->attributes;
+        $core = $attributes->get(CoreSetting::class);
+        if (!$core instanceof CoreSetting) {
+            $core = CoreSetting::current();
+            $attributes->set(CoreSetting::class, $core);
+        }
+
+        $value = trim((string) ($core->icp_number ?? ''));
+
+        return $value !== '' ? $value : null;
     }
 
     public function theme(): string
