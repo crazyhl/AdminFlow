@@ -37,6 +37,7 @@ bootstrap/cache/*.php
 
 # 本地运行数据与备份
 /storage/app/private/cms/media/
+/storage/app/private/cms/imports/
 /data/
 *.sqlite
 *.dump.gz

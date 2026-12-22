@@ -14,6 +14,9 @@ use Illuminate\Support\Carbon;
  * @property string $mode
  * @property string $status
  * @property string $source_path
+ * @property string $source_type
+ * @property string|null $source_name
+ * @property int|null $source_batch_id
  * @property int|null $user_id
  * @property array<string, int>|null $stats
  * @property array<int, array<string, mixed>>|null $report
@@ -25,6 +28,10 @@ use Illuminate\Support\Carbon;
  */
 class ImportBatch extends Model
 {
+    public const SOURCE_PATH = 'path';
+
+    public const SOURCE_UPLOAD = 'upload';
+
     public const MODE_DRY_RUN = 'dry_run';
 
     public const MODE_APPLY = 'apply';
@@ -47,6 +54,9 @@ class ImportBatch extends Model
         'mode',
         'status',
         'source_path',
+        'source_type',
+        'source_name',
+        'source_batch_id',
         'user_id',
         'stats',
         'report',
@@ -71,5 +81,19 @@ class ImportBatch extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function sourceLabel(): string
+    {
+        if ($this->source_name !== null && trim($this->source_name) !== '') {
+            return $this->source_name;
+        }
+
+        return $this->source_path;
+    }
+
+    public function sourceTypeLabel(): string
+    {
+        return $this->source_type === self::SOURCE_UPLOAD ? '上传 ZIP' : '服务器目录';
     }
 }

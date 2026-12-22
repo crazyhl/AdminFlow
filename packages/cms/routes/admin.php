@@ -31,6 +31,10 @@ Route::prefix('admin/cms')
             ->name('imports.')
             ->group(static function (): void {
                 Route::get('/', [ImportController::class, 'index'])->name('index');
+                Route::get('/create', [ImportController::class, 'create'])->name('create');
+                Route::post('/preflight', [ImportController::class, 'preflight'])->name('preflight');
+                Route::get('/{batch}/review', [ImportController::class, 'review'])->whereNumber('batch')->name('review');
+                Route::post('/{batch}/apply', [ImportController::class, 'apply'])->whereNumber('batch')->name('apply');
                 Route::get('/{batch}', [ImportController::class, 'show'])->whereNumber('batch')->name('show');
             });
 

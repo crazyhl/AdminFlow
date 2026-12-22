@@ -1,12 +1,12 @@
 @extends('adminflow-core::layouts.admin')
 
-@section('title', 'Hugo 导入批次 #'.$batch->id)
-@section('breadcrumb', 'Hugo 导入 / 批次 #'.$batch->id)
+@section('title', 'Hugo 导入批次 #' . $batch->id)
+@section('breadcrumb', 'Hugo 导入 / 批次 #' . $batch->id)
 
 @section('content')
     @php($stats = $batch->stats ?? [])
     <div class="w-full space-y-6">
-        <x-admin::page-header :title="'Hugo 导入批次 #'.$batch->id" :description="$batch->source_path">
+        <x-admin::page-header :title="'Hugo 导入批次 #' . $batch->id" :description="$batch->sourceTypeLabel() . ' · ' . $batch->sourceLabel()">
             <x-slot:actions>
                 <a href="{{ route('admin.cms.imports.index') }}"
                    class="inline-flex h-8 items-center px-3 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-medium">返回列表</a>
@@ -14,7 +14,7 @@
         </x-admin::page-header>
 
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            <x-admin::stat-card label="总数" :value="$stats['total'] ?? 0" :subtext="$batch->mode.' / '.$batch->status" />
+            <x-admin::stat-card label="总数" :value="$stats['total'] ?? 0" :subtext="$batch->mode . ' / ' . $batch->status" />
             <x-admin::stat-card label="创建" :value="$stats['created'] ?? 0" color="emerald" />
             <x-admin::stat-card label="更新" :value="$stats['updated'] ?? 0" color="violet" />
             <x-admin::stat-card label="跳过" :value="$stats['skipped'] ?? 0" />

@@ -65,6 +65,7 @@ class CmsServiceProvider extends ServiceProvider
         Gate::define('cms.media.upload', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define('cms.site.manage', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define('cms.import.view', static fn(User $user): bool => $user->isSuperAdmin());
+        Gate::define('cms.import.run', static fn(User $user): bool => $user->isSuperAdmin());
         Gate::define(
             'cms.taxonomy.manage',
             static fn(User $user): bool => $user->isSuperAdmin() || $user->hasPermission('cms.taxonomy.manage'),

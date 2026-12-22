@@ -5,8 +5,10 @@
 
 @section('content')
     <div class="w-full space-y-6">
-        <x-admin::page-header title="Hugo 导入" description="查看每次预检与导入的批次统计和逐文件结果。此处仅展示记录，不执行导入。">
+        <x-admin::page-header title="Hugo 导入" description="上传 ZIP 或选择服务器目录，先预检，再确认同步导入。">
             <x-slot:actions>
+                <a href="{{ route('admin.cms.imports.create') }}"
+                   class="inline-flex h-8 items-center px-3 rounded-lg bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-xs font-medium">新建导入</a>
                 <a href="{{ route('admin.cms.imports.index') }}"
                    class="inline-flex h-8 items-center px-3 rounded-lg border border-stone-200 dark:border-stone-700 text-xs font-medium">刷新</a>
             </x-slot:actions>
@@ -35,7 +37,10 @@
                         <tr>
                             <td class="px-4 py-3.5">
                                 <div class="text-xs font-mono">#{{ $batch->id }}</div>
-                                <div class="mt-0.5 text-[11px] text-stone-400 break-all">{{ $batch->source_path }}</div>
+                                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-stone-400 dark:text-stone-500">
+                                    <span class="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-500 dark:bg-stone-800 dark:text-stone-400">{{ $batch->sourceTypeLabel() }}</span>
+                                    <span class="break-all">{{ $batch->sourceLabel() }}</span>
+                                </div>
                             </td>
                             <td class="px-4 py-3.5 text-[11px] text-stone-500 font-mono whitespace-nowrap">
                                 {{ $batch->started_at?->format('Y-m-d H:i') ?? $batch->created_at?->format('Y-m-d H:i') }}

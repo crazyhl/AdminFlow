@@ -2,7 +2,7 @@
 
 return [
     // CMS 插件独立维护版本。
-    'version' => '0.8.0',
+    'version' => '0.9.0',
 
     'media' => [
         // 新上传使用的 Laravel 存储盘。已入库图片保留原存储盘。
@@ -17,6 +17,10 @@ return [
         // Hugo 源目录；仅在执行 cms:import-hugo 时读取。
         'source_path' => env('CMS_HUGO_PATH'),
         'summary_length' => 150,
+        'upload_max_kilobytes' => (int) env('CMS_IMPORT_UPLOAD_MAX_KB', 204_800),
+        'archive_max_entries' => 20_000,
+        'archive_max_kilobytes' => 512_000,
+        'temporary_ttl_hours' => 24,
 
         // 原始分类（小写）→ 目标分类名称。
         'category_map' => [
