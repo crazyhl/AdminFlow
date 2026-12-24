@@ -70,7 +70,7 @@ final class HugoMediaProcessor
                 return $reference;
             }
 
-            $url = route('cms.media.original', ['image' => $result['image']->id], absolute: false);
+            $url = $result['image']->url(absolute: false);
             $cache[$path] = $url;
             $media++;
 

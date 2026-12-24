@@ -53,7 +53,7 @@ final class MediaReferences
         preg_match_all('/<(?:img\b[^>]*?\ssrc|a\b[^>]*?\shref)="([^"]+)"/i', $post->body_html ?? '', $matches);
         foreach ([$post->cover_image_url, ...$matches[1]] as $url) {
             $path = parse_url(html_entity_decode($url ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'), PHP_URL_PATH);
-            if (is_string($path) && preg_match('~/media/([a-f0-9-]{36})(?:/thumbnail)?$~iD', $path, $parts)) {
+            if (is_string($path) && preg_match('~/media/([a-f0-9-]{36})(?:\.(?:jpe?g|png|webp)|/thumbnail(?:\.webp)?)?$~iD', $path, $parts)) {
                 $ids[strtolower($parts[1])] = true;
             }
         }

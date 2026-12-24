@@ -146,18 +146,32 @@ final class MediaController
         return redirect()->route('admin.cms.media.index')->with($cleaned ? 'success' : 'error', $message);
     }
 
-    public function original(string $image, MediaService $media): StreamedResponse
+    public function original(string $image, string $extension, MediaService $media): StreamedResponse
     {
         $file = MediaImage::query()->findOrFail($image);
 
         return $this->streamFile($media->disk($file), $file->originalPath(), $file->mime_type);
     }
 
-    public function thumbnail(string $image, MediaService $media): StreamedResponse
+    public function thumbnail(string $image, string $extension, MediaService $media): StreamedResponse
     {
         $file = MediaImage::query()->findOrFail($image);
 
         return $this->streamFile($media->disk($file), $file->thumbnailPath(), 'image/webp');
+    }
+
+    public function legacyOriginal(string $image): RedirectResponse
+    {
+        $file = MediaImage::query()->findOrFail($image);
+
+        return redirect()->to($file->url(), 301);
+    }
+
+    public function legacyThumbnail(string $image): RedirectResponse
+    {
+        $file = MediaImage::query()->findOrFail($image);
+
+        return redirect()->to($file->thumbnailUrl(), 301);
     }
 
     private function streamFile(Filesystem $disk, string $path, string $mime): StreamedResponse

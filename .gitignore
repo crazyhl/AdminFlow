@@ -42,3 +42,4 @@ bootstrap/cache/*.php
 /data/
 *.sqlite
 *.dump.gz
+/public/verification.html

@@ -36,7 +36,7 @@ final class MediaLibraryTest extends TestCase
         $image = MediaImage::query()->sole();
         $uploaded->assertExactJson(['url' => $image->url(), 'markdown' => $image->markdown(), 'reused' => false]);
         $this->assertSame('[', $image->markdown()[1]);
-        $this->assertStringContainsString('](/media/' . $image->id . ')', $image->markdown());
+        $this->assertStringContainsString('](/media/' . $image->id . '.png)', $image->markdown());
         $this->assertSame(640, $image->width);
         $this->assertSame(400, $image->height);
         $disk->assertExists([$image->originalPath(), $image->thumbnailPath()]);
@@ -53,6 +53,20 @@ final class MediaLibraryTest extends TestCase
         $preview = $this->get($image->thumbnailUrl())->assertOk()->assertHeader('content-type', 'image/webp');
         $this->assertSame($disk->get($image->thumbnailPath()), $preview->streamedContent());
 
+        // 旧的无扩展名 URL 永久跳转到带扩展名的新 URL。
+        $this->assertSame(
+            $image->url(),
+            $this->get(route('cms.media.original.legacy', $image->id))
+                ->assertMovedPermanently()
+                ->headers->get('Location'),
+        );
+        $this->assertSame(
+            $image->thumbnailUrl(),
+            $this->get(route('cms.media.thumbnail.legacy', $image->id))
+                ->assertMovedPermanently()
+                ->headers->get('Location'),
+        );
+
         $this->actingAs($admin, 'admin');
         $this
             ->delete(route('admin.cms.media.destroy', $image->id), [], ['HX-Request' => 'true'])
@@ -61,6 +75,7 @@ final class MediaLibraryTest extends TestCase
         $this->assertModelMissing($image);
         $disk->assertMissing([$image->originalPath(), $image->thumbnailPath()]);
         $this->get($image->url())->assertNotFound();
+        $this->get(route('cms.media.original.legacy', $image->id))->assertNotFound();
 
         $this->assertSame(
             ['cms.media.upload', 'cms.media.delete'],

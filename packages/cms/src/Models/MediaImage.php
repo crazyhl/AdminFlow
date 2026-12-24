@@ -40,19 +40,33 @@ final class MediaImage extends Model
         return $this->storageDirectory() . '/thumbnail.webp';
     }
 
-    public function url(): string
+    /** 由 MIME 类型推导的公开文件扩展名，用于对外 URL。 */
+    public function extension(): string
     {
-        return route('cms.media.original', ['image' => $this->id]);
+        return match ($this->mime_type) {
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => 'png',
+        };
+    }
+
+    public function url(bool $absolute = true): string
+    {
+        return route(
+            'cms.media.original',
+            ['image' => $this->id, 'extension' => $this->extension()],
+            absolute: $absolute,
+        );
     }
 
     public function thumbnailUrl(): string
     {
-        return route('cms.media.thumbnail', ['image' => $this->id]);
+        return route('cms.media.thumbnail', ['image' => $this->id, 'extension' => 'webp']);
     }
 
     public function markdown(): string
     {
-        $path = route('cms.media.original', ['image' => $this->id], absolute: false);
+        $path = $this->url(absolute: false);
 
         return '![' . addcslashes($this->original_name, '\\[]&') . '](' . $path . ')';
     }
