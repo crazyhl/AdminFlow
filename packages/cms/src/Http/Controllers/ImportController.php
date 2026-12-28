@@ -150,9 +150,7 @@ final class ImportController
             $stats['failed'] ?? 0,
         );
 
-        return redirect()
-            ->route('admin.cms.imports.show', $applyBatch)
-            ->with('success', $summary);
+        return redirect()->route('admin.cms.imports.show', $applyBatch)->with('success', $summary);
     }
 
     /**

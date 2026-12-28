@@ -23,7 +23,8 @@ final class FrontendController extends Controller
     public function home(): View
     {
         $posts = $this->frontend->homePosts();
-        $data = $this->baseData() + ['posts' => $posts, 'seo' => $this->seoBuilder->forHome($this->frontend->settings(), $posts)];
+        $data = $this->baseData()
+        + ['posts' => $posts, 'seo' => $this->seoBuilder->forHome($this->frontend->settings(), $posts)];
         if ($data['theme'] === SiteSettings::THEME_READING) {
             $data += [
                 'latestPost' => $this->frontend->latestPost(),
@@ -78,7 +79,10 @@ final class FrontendController extends Controller
 
         return view(
             $this->frontend->view('archive'),
-            $this->baseData() + compact('posts', 'postsByYear') + ['seo' => $this->seoBuilder->forArchive($this->frontend->settings(), $posts)] + $this->frontend->profileSidebar($posts->total()),
+            $this->baseData()
+            + compact('posts', 'postsByYear')
+            + ['seo' => $this->seoBuilder->forArchive($this->frontend->settings(), $posts)]
+            + $this->frontend->profileSidebar($posts->total()),
         );
     }
 

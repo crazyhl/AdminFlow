@@ -56,13 +56,15 @@ final class MediaLibraryTest extends TestCase
         // 旧的无扩展名 URL 永久跳转到带扩展名的新 URL。
         $this->assertSame(
             $image->url(),
-            $this->get(route('cms.media.original.legacy', $image->id))
+            $this
+                ->get(route('cms.media.original.legacy', $image->id))
                 ->assertMovedPermanently()
                 ->headers->get('Location'),
         );
         $this->assertSame(
             $image->thumbnailUrl(),
-            $this->get(route('cms.media.thumbnail.legacy', $image->id))
+            $this
+                ->get(route('cms.media.thumbnail.legacy', $image->id))
                 ->assertMovedPermanently()
                 ->headers->get('Location'),
         );

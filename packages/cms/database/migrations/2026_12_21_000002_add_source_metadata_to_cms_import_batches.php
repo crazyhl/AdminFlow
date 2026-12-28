@@ -10,7 +10,8 @@ return new class extends Migration {
         Schema::table('cms_import_batches', static function (Blueprint $table): void {
             $table->string('source_type', 16)->default('path')->after('source_path');
             $table->string('source_name', 255)->nullable()->after('source_type');
-            $table->foreignId('source_batch_id')
+            $table
+                ->foreignId('source_batch_id')
                 ->nullable()
                 ->after('source_name')
                 ->unique()

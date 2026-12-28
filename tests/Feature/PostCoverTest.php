@@ -132,8 +132,9 @@ final class PostCoverTest extends TestCase
         ]));
         $this->assertDatabaseMissing('cms_post_media', ['post_id' => $post->id]);
         $before = $post->fresh()->getAttributes();
-        $migration = require
-            base_path('packages/cms/database/migrations/2026_12_14_000001_create_cms_post_media_table.php');
+        $migration = require base_path(
+            'packages/cms/database/migrations/2026_12_14_000001_create_cms_post_media_table.php',
+        );
         $migration->backfill();
         $this->assertDatabaseHas('cms_post_media', ['post_id' => $post->id, 'media_id' => $image->id]);
         $this->assertSame($before, $post->fresh()->getAttributes());

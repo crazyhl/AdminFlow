@@ -40,7 +40,15 @@ final class HugoImportService
         }
 
         try {
-            return $this->runLocked($sourcePath, $apply, $author, $sourceType, $sourceName, $sourceBatchId, $onProgress);
+            return $this->runLocked(
+                $sourcePath,
+                $apply,
+                $author,
+                $sourceType,
+                $sourceName,
+                $sourceBatchId,
+                $onProgress,
+            );
         } finally {
             $lock->release();
         }

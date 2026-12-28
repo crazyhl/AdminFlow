@@ -15,9 +15,14 @@ Route::middleware('web')->group(static function (): void {
     Route::get('rss.xml', FeedController::class)->name('cms.feed');
     Route::get('sitemap.xml', SitemapController::class)->name('cms.sitemap');
 
-    Route::get('posts/{post:slug}/comments', [PublicCommentController::class, 'index'])->middleware(\AdminFlow\Core\Http\Middleware\NoIndex::class)->name('cms.comments.index');
-    Route::get('posts/{post:slug}/comments/{parent}/replies', [PublicCommentController::class, 'replies'])->whereNumber(
-        'parent',
-    )->middleware(\AdminFlow\Core\Http\Middleware\NoIndex::class)->name('cms.comments.replies');
-    Route::post('posts/{post:slug}/comments', [PublicCommentController::class, 'store'])->middleware(\AdminFlow\Core\Http\Middleware\NoIndex::class)->name('cms.comments.store');
+    Route::get('posts/{post:slug}/comments', [PublicCommentController::class, 'index'])->middleware(
+        \AdminFlow\Core\Http\Middleware\NoIndex::class,
+    )->name('cms.comments.index');
+    Route::get('posts/{post:slug}/comments/{parent}/replies', [PublicCommentController::class, 'replies'])
+        ->whereNumber('parent')
+        ->middleware(\AdminFlow\Core\Http\Middleware\NoIndex::class)
+        ->name('cms.comments.replies');
+    Route::post('posts/{post:slug}/comments', [PublicCommentController::class, 'store'])
+        ->middleware(\AdminFlow\Core\Http\Middleware\NoIndex::class)
+        ->name('cms.comments.store');
 });

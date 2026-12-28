@@ -916,10 +916,9 @@ class PostControllerTest extends TestCase
             'lock_version' => 1,
         ]);
 
-        $migration = require
-            base_path(
-                'packages/cms/database/migrations/2026_11_20_000001_change_cms_posts_published_at_to_datetime.php',
-            );
+        $migration = require base_path(
+            'packages/cms/database/migrations/2026_11_20_000001_change_cms_posts_published_at_to_datetime.php',
+        );
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('回滚中止：当前 cms_posts 表包含 1 条超出 MySQL TIMESTAMP 限制');

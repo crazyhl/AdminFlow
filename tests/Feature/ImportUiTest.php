@@ -186,19 +186,25 @@ final class ImportUiTest extends TestCase
         $this->assertSame(0, ImportBatch::query()->count());
 
         $missingContent = $this->zip(['posts/a.md' => 'body']);
-        $this->actingAs($admin, 'admin')->post(route('admin.cms.imports.preflight'), [
-            'source_type' => 'upload',
-            'archive' => new UploadedFile($missingContent, 'missing.zip', 'application/zip', null, true),
-        ])->assertSessionHasErrors('archive');
+        $this
+            ->actingAs($admin, 'admin')
+            ->post(route('admin.cms.imports.preflight'), [
+                'source_type' => 'upload',
+                'archive' => new UploadedFile($missingContent, 'missing.zip', 'application/zip', null, true),
+            ])
+            ->assertSessionHasErrors('archive');
 
         $notZip = storage_path('framework/testing/import-not-zip-' . uniqid() . '.txt');
         File::ensureDirectoryExists(dirname($notZip));
         File::put($notZip, 'plain text');
         $this->fixtures[] = $notZip;
-        $this->actingAs($admin, 'admin')->post(route('admin.cms.imports.preflight'), [
-            'source_type' => 'upload',
-            'archive' => new UploadedFile($notZip, 'not.zip', 'text/plain', null, true),
-        ])->assertSessionHasErrors('archive');
+        $this
+            ->actingAs($admin, 'admin')
+            ->post(route('admin.cms.imports.preflight'), [
+                'source_type' => 'upload',
+                'archive' => new UploadedFile($notZip, 'not.zip', 'text/plain', null, true),
+            ])
+            ->assertSessionHasErrors('archive');
 
         $this->actingAs($admin, 'admin')->post(route('admin.cms.imports.preflight'), [
             'source_type' => 'upload',
