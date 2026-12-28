@@ -58,4 +58,18 @@ class MarkdownServiceTest extends TestCase
         $this->assertStringContainsString('第二行引用<br />', $html);
         $this->assertStringContainsString('第三行引用', $html);
     }
+
+    public function test_source_line_attributes_are_opt_in_for_editor_preview(): void
+    {
+        $markdown = "第一段\n\n![](https://example.test/a.png)\n\n```php\necho 1;\n```\n\n第二段";
+
+        $plain = $this->service->render($markdown);
+        $this->assertStringNotContainsString('data-source-line', $plain);
+
+        $preview = $this->service->render($markdown, withSourceLines: true);
+        $this->assertStringContainsString('<p data-source-line="1">第一段</p>', $preview);
+        $this->assertStringContainsString('<p data-source-line="3"><img', $preview);
+        $this->assertStringContainsString('<code data-source-line="5" class="language-php">', $preview);
+        $this->assertStringContainsString('<p data-source-line="9">第二段</p>', $preview);
+    }
 }

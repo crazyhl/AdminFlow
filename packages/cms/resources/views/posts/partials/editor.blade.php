@@ -72,10 +72,10 @@
     </div>
 
     <!-- 主编辑分栏工作区 -->
-    <div id="editor-grid" class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/70 dark:divide-stone-800 flex-1 min-h-[580px]">
+    <div id="editor-grid" data-editor-mode="split" class="grid grid-cols-1 lg:grid-cols-2 grid-rows-2 lg:grid-rows-1 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/70 dark:divide-stone-800 flex-1 min-h-0">
         <!-- 左栏：Markdown 源码输入区 -->
-        <div id="editor-pane-left" class="relative flex flex-col p-4 bg-transparent">
-            <textarea name="body_markdown" id="markdown-textarea" rows="25" placeholder="{{ Gate::allows('cms.media.upload') ? '输入 Markdown，可拖拽或粘贴图片上传' : '在此输入 Markdown 原文' }}" required class="w-full flex-1 p-2 font-mono text-xs leading-relaxed text-stone-800 dark:text-stone-200 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none select-text">{{ old('body_markdown', $post->body_markdown) }}</textarea>
+        <div id="editor-pane-left" class="relative flex flex-1 flex-col min-h-0 min-w-0 overflow-hidden p-4 bg-transparent">
+            <textarea name="body_markdown" id="markdown-textarea" rows="25" placeholder="{{ Gate::allows('cms.media.upload') ? '输入 Markdown，可拖拽或粘贴图片上传' : '在此输入 Markdown 原文' }}" required class="w-full flex-1 min-h-0 p-2 font-mono text-xs leading-relaxed text-stone-800 dark:text-stone-200 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none select-text">{{ old('body_markdown', $post->body_markdown) }}</textarea>
 
             @can('cms.media.upload')
                 <div id="drop-overlay" class="absolute inset-0 bg-stone-100/90 dark:bg-stone-900/90 border-2 border-dashed border-stone-400 dark:border-stone-600 rounded-xl flex flex-col items-center justify-center pointer-events-none hidden z-20">
@@ -87,7 +87,7 @@
         </div>
 
         <!-- 右栏：实时排版渲染区 -->
-        <div id="editor-pane-right" class="relative flex flex-col p-6 overflow-y-auto bg-stone-50/30 dark:bg-[#1c1c1c]/40">
+        <div id="editor-pane-right" class="relative flex flex-1 flex-col min-h-0 min-w-0 overflow-y-auto p-6 bg-stone-50/30 dark:bg-[#1c1c1c]/40">
             <div id="markdown-preview" class="prose prose-stone dark:prose-invert max-w-none w-full text-stone-800 dark:text-stone-200">
                 <!-- 实时渲染注入点 -->
             </div>

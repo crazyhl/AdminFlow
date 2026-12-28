@@ -2,6 +2,7 @@
 
 namespace AdminFlow\CMS\Services;
 
+use AdminFlow\CMS\Support\SourceLineExtension;
 use Illuminate\Support\Str;
 
 class MarkdownService
@@ -14,21 +15,25 @@ class MarkdownService
      * 2. 禁止不安全的 URI scheme（如 javascript:, vbscript:）。
      * 3. 剥离内联 JS 事件属性（如 onclick, onerror, onload 等）。
      */
-    public function render(string $markdown): string
+    public function render(string $markdown, bool $withSourceLines = false): string
     {
         if (trim($markdown) === '') {
             return '';
         }
 
         // 使用 Laravel 内置 CommonMark 管道，剥离危险的原始 HTML 与不安全链接协议，并启用软换行转 <br>
-        $html = Str::markdown($markdown, [
-            'html_input' => 'strip',
-            'allow_unsafe_links' => false,
-            'max_nesting_level' => 30,
-            'renderer' => [
-                'soft_break' => "<br />\n",
+        $html = Str::markdown(
+            $markdown,
+            [
+                'html_input' => 'strip',
+                'allow_unsafe_links' => false,
+                'max_nesting_level' => 30,
+                'renderer' => [
+                    'soft_break' => "<br />\n",
+                ],
             ],
-        ]);
+            $withSourceLines ? [new SourceLineExtension()] : [],
+        );
 
         return $this->sanitize($html);
     }

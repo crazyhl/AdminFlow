@@ -1,4 +1,4 @@
-export function bindToolbar({ wrapper, textarea, historyManager, renderLivePreview, editorGrid, editorPaneLeft, editorPaneRight }) {
+export function bindToolbar({ wrapper, textarea, historyManager, renderLivePreview, editorGrid, editorPaneLeft, editorPaneRight, onLayoutChange }) {
     function insertSyntax(prefix, suffix) {
         historyManager.pushState();
         const start = textarea.selectionStart;
@@ -38,23 +38,13 @@ export function bindToolbar({ wrapper, textarea, historyManager, renderLivePrevi
         });
 
         const activeClass = 'px-2 py-0.5 rounded-md font-medium bg-white dark:bg-[#191919] text-stone-900 dark:text-stone-100 shadow-2xs';
+        const activeButton = mode === 'split' ? btnSplit : mode === 'edit' ? btnEdit : btnPreview;
+        if (activeButton) activeButton.className = activeClass;
 
-        if (mode === 'split') {
-            if (btnSplit) btnSplit.className = activeClass;
-            if (editorGrid) editorGrid.className = 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/70 dark:divide-stone-800 flex-1 min-h-[580px]';
-            if (editorPaneLeft) editorPaneLeft.style.display = 'flex';
-            if (editorPaneRight) editorPaneRight.style.display = 'flex';
-        } else if (mode === 'edit') {
-            if (btnEdit) btnEdit.className = activeClass;
-            if (editorGrid) editorGrid.className = 'flex flex-col flex-1 min-h-[580px]';
-            if (editorPaneLeft) editorPaneLeft.style.display = 'flex';
-            if (editorPaneRight) editorPaneRight.style.display = 'none';
-        } else if (mode === 'preview') {
-            if (btnPreview) btnPreview.className = activeClass;
-            if (editorGrid) editorGrid.className = 'flex flex-col flex-1 min-h-[580px]';
-            if (editorPaneLeft) editorPaneLeft.style.display = 'none';
-            if (editorPaneRight) editorPaneRight.style.display = 'flex';
-        }
+        if (editorGrid) editorGrid.dataset.editorMode = mode;
+        if (editorPaneLeft) editorPaneLeft.style.display = mode === 'preview' ? 'none' : 'flex';
+        if (editorPaneRight) editorPaneRight.style.display = mode === 'edit' ? 'none' : 'flex';
+        onLayoutChange?.(mode);
     }
 
     function toggleFullscreen() {
@@ -64,6 +54,7 @@ export function bindToolbar({ wrapper, textarea, historyManager, renderLivePrevi
         } else {
             document.body.style.overflow = '';
         }
+        onLayoutChange?.();
     }
 
     // 工具栏事件委托：按容器挂载并分发动作，兼容现有 onclick 或统一 data-action
