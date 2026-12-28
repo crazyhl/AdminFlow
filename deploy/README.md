@@ -166,6 +166,42 @@ docker compose -f /opt/adminflow/deploy/standalone/docker-compose.yml exec app p
 4. TLS 由 1Panel 终止，应用端口仅绑定宿主机回环地址；确认 `APP_URL=https://域名`、`SESSION_SECURE_COOKIE=true`、`TRUSTED_PROXIES=*`（应用不直接暴露，仅内网代理可达）。
 5. 在 1Panel 设置 MySQL/持久目录备份任务，另将 `shared/storage` 与 `shared/backend.env` 纳入受控备份；1Panel 网站备份不等同于数据库+挂载目录都已备份。
 
+#### 1Panel 静态缓存与伪静态
+
+先备份 OpenResty 主配置、站点配置和反代文件。以下示例使用宿主机网络和默认应用端口，端口有调整时请同步修改所有 `proxy_pass`。
+
+1. 在 OpenResty 主配置的 `http {}` 内加入 [openresty-http.conf](1panel/openresty-http.conf) 的内容，只加载一次。缓存目录位于 OpenResty 容器内，需可写，默认上限 512 MB，容器重建后可重新生成。
+2. 在站点 `server {}` 内、`include /www/sites/域名/proxy/*.conf;` **之前**加入 [openresty-site.conf](1panel/openresty-site.conf) 的内容。保留原有 TLS、HSTS、Alt-Svc、证书验证和上传设置。已有同路径静态规则时先合并。若面板生成的是 `location ^~ /`，将其改为 `location /`，否则会跳过同级的静态缓存和敏感文件保护正则。保留证书验证的 `^~ /.well-known/acme-challenge`。删除根代理中原有的 `add_header X-Cache $upstream_cache_status;`，避免和 CDN 同名。面板重新生成代理配置后需复查。两个文件均为配置片段，不要让面板把它们自动加载到错误层级。
+3. 1Panel 的「伪静态」留空。已有 `location /` 时保留并对照 [openresty-proxy.conf](1panel/openresty-proxy.conf) 检查，缺失时才加入该片段。反代保持原始路径和参数，由 [FrankenPHP](runtime/Caddyfile) 的 `try_files {path} index.php` 处理文章、分页及 Laravel 路由。不要在 OpenResty 站点根目录查找应用文件或重写到本地 PHP。
+4. 用面板检查配置并重载。先验证下表，再启用 CDN。回退时先移除站点新增片段，再移除不再被引用的全局配置，检查后重载。
+
+| 路径 | OpenResty | 浏览器及遵循源站响应头的 CDN |
+| --- | --- | --- |
+| `/build/assets/` 下带哈希的 JS、CSS、图片 | 1 小时 | 365 天，发布后使用新文件名 |
+| `/images/` 下的静态图片 | 1 小时 | 1 小时，同名替换时建议改名 |
+| `/media/` 原图和缩略图 | 不缓存 | 保留应用的 `max-age=0, must-revalidate`，避免删除后继续展示 |
+| HTML、后台、登录、HTMX、导入等 | 不缓存 | CDN 设置为绕过缓存 |
+
+静态规则仅用于公开目录，会移除转发给上游的 Cookie 和 Authorization。仅缓存符合类型、无 Set-Cookie 和 Cache-Control 的 200 响应。不要在 CDN 按全站文件扩展名强制缓存，也不要覆盖应用的 private 或 no-store。CDN 回源使用 HTTPS，回源 Host 和 SNI 匹配站点证书，源站地址避免指向已加速的同一域名。
+
+#### 分层验证
+
+从浏览器网络面板复制当前页面实际加载的 CSS、JS 或图片地址，连续两次 GET 同一个 URL。以下示例的域名和文件名需替换，第二组命令在运行 OpenResty 的宿主机执行。
+
+```bash
+host=blog.example.com
+url="https://$host/build/assets/frontend-XXXXXXXX.css"
+for i in 1 2; do
+    curl -sS -D - -o /dev/null "$url" | grep -Ei '^(HTTP/|Via:|X-Cache:|Age:|X-Swift-CacheTime:|Cache-Control:|X-AdminFlow-Cache:)'
+done
+for i in 1 2; do
+    curl --noproxy '*' --resolve "$host:443:127.0.0.1" -sS -D - -o /dev/null "$url" | grep -Ei '^(HTTP/|Cache-Control:|X-AdminFlow-Cache:)'
+done
+```
+
+- 公网看[阿里云 CDN 命中标识](https://help.aliyun.com/zh/cdn/user-guide/does-the-ip-belong-to-cdn-pops)。`X-Cache: HIT` 表示命中，`MISS` 表示该次未命中。没有标识时，核对请求域名、DNS CNAME、节点 IP 和 CDN 控制台访问日志。单看 Cache-Control 无法判断命中。
+- 源站直连看 `X-AdminFlow-Cache`。冷缓存通常先 MISS 后 HIT，已预热时可连续 HIT。CDN 可能复用首次回源时的响应头，公网看到的该值不能代表本次回源。再检查文章、分页、后台和媒体图片没有此头，上传与导入进度正常。
+
 ### 裸 Ubuntu Docker 配置要点
 
 ```bash
