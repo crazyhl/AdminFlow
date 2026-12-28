@@ -57,14 +57,10 @@ final class HugoPostImporter
                 $name,
             ), $target['tag_names']);
 
-            if ($post === null) {
-                $post = Post::query()->create($this->postAttributes($target, $author, $category));
-                $post->forceFill(['created_at' => $target['published_at']])->saveQuietly();
-                $action = 'created';
-            } else {
-                $post->fill($this->postAttributes($target, $author, $category, false))->save();
-                $action = 'updated';
-            }
+            $action = $post === null ? 'created' : 'updated';
+            $post = $post === null
+                ? $this->createPost($target, $author, $category)
+                : $this->updatePost($post, $target, $category);
 
             $post->tags()->sync(array_map(static fn(TaxonomyTerm $term): int => $term->id, $tags));
             $post->forceFill(['imported_hash' => HugoPostFingerprint::hash($post)])->saveQuietly();
@@ -84,11 +80,32 @@ final class HugoPostImporter
 
     /**
      * @param array<string, mixed> $target
+     */
+    private function createPost(array $target, User $author, ?TaxonomyTerm $category): Post
+    {
+        $post = Post::query()->create($this->postAttributes($target, $category) + ['user_id' => $author->id]);
+        $post->forceFill(['created_at' => $target['published_at']])->saveQuietly();
+
+        return $post;
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     */
+    private function updatePost(Post $post, array $target, ?TaxonomyTerm $category): Post
+    {
+        $post->fill($this->postAttributes($target, $category))->save();
+
+        return $post;
+    }
+
+    /**
+     * @param array<string, mixed> $target
      * @return array<string, mixed>
      */
-    private function postAttributes(array $target, User $author, ?TaxonomyTerm $category, bool $creating = true): array
+    private function postAttributes(array $target, ?TaxonomyTerm $category): array
     {
-        $attributes = [
+        return [
             'category_id' => $category?->id,
             'title' => $target['title'],
             'slug' => $target['slug'],
@@ -103,12 +120,6 @@ final class HugoPostImporter
             'source_hash' => $target['source_hash'],
             'source_modified_at' => $target['source_modified_at'],
         ];
-
-        if ($creating) {
-            $attributes['user_id'] = $author->id;
-        }
-
-        return $attributes;
     }
 
     private function term(string $kind, string $name): TaxonomyTerm

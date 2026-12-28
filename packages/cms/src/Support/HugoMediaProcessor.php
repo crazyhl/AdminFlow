@@ -138,14 +138,13 @@ final class HugoMediaProcessor
         $contentRoot = (string) $target['content_root'];
         $staticRoot = dirname($contentRoot) . DIRECTORY_SEPARATOR . 'static';
 
+        $candidates = [
+            $articleDir . DIRECTORY_SEPARATOR . $reference,
+            $contentRoot . DIRECTORY_SEPARATOR . $reference,
+            $staticRoot . DIRECTORY_SEPARATOR . $reference,
+        ];
         if (str_starts_with($reference, '/')) {
             $candidates = [$staticRoot . DIRECTORY_SEPARATOR . ltrim($reference, '/')];
-        } else {
-            $candidates = [
-                $articleDir . DIRECTORY_SEPARATOR . $reference,
-                $contentRoot . DIRECTORY_SEPARATOR . $reference,
-                $staticRoot . DIRECTORY_SEPARATOR . $reference,
-            ];
         }
 
         $roots = [$articleDir, $contentRoot, $staticRoot];

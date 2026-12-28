@@ -66,7 +66,7 @@ class MarkdownServiceTest extends TestCase
         $plain = $this->service->render($markdown);
         $this->assertStringNotContainsString('data-source-line', $plain);
 
-        $preview = $this->service->render($markdown, withSourceLines: true);
+        $preview = $this->service->renderForEditor($markdown);
         $this->assertStringContainsString('<p data-source-line="1">第一段</p>', $preview);
         $this->assertStringContainsString('<p data-source-line="3"><img', $preview);
         $this->assertStringContainsString('<code data-source-line="5" class="language-php">', $preview);

@@ -36,7 +36,7 @@ final class HugoImportDryRunTest extends TestCase
         );
 
         try {
-            $batch = app(HugoImportService::class)->run($root, false);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_DRY_RUN);
 
             $this->assertSame(ImportBatch::MODE_DRY_RUN, $batch->mode);
             $this->assertSame(ImportBatch::STATUS_COMPLETED, $batch->status);
@@ -56,6 +56,9 @@ final class HugoImportDryRunTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        app(HugoImportService::class)->run(storage_path('framework/testing/hugo-missing-' . uniqid()), false);
+        app(HugoImportService::class)->run(
+            storage_path('framework/testing/hugo-missing-' . uniqid()),
+            ImportBatch::MODE_DRY_RUN,
+        );
     }
 }

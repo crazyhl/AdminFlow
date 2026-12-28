@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use AdminFlow\CMS\Models\ImportBatch;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Models\TaxonomyTerm;
 use AdminFlow\CMS\Services\HugoImportService;
@@ -22,7 +23,7 @@ final class HugoImportApplyTest extends TestCase
         $author = $this->author();
 
         try {
-            $batch = app(HugoImportService::class)->run($root, true, $author);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
 
             $this->assertSame(3, $batch->stats['created']);
             $this->assertDatabaseCount('cms_posts', 3);
@@ -57,7 +58,7 @@ final class HugoImportApplyTest extends TestCase
             $this->assertSame(['依赖注入', '客户端', '算法'], $tagNames);
 
             $terms = TaxonomyTerm::query()->count();
-            $second = app(HugoImportService::class)->run($root, true, $author);
+            $second = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
 
             $this->assertSame(3, $second->stats['skipped']);
             $this->assertDatabaseCount('cms_posts', 3);
@@ -74,7 +75,7 @@ final class HugoImportApplyTest extends TestCase
         $author = $this->author();
 
         try {
-            app(HugoImportService::class)->run($root, true, $author);
+            app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
             $post = Post::query()->where('source_id', 'posts/php.md')->sole();
             File::put($root . '/content/posts/php.md', str_replace(
                 '正文。',
@@ -82,7 +83,7 @@ final class HugoImportApplyTest extends TestCase
                 File::get($root . '/content/posts/php.md'),
             ));
 
-            $batch = app(HugoImportService::class)->run($root, true, $author);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
             $this->assertSame(1, $batch->stats['updated']);
             $this->assertStringContainsString('正文更新。', $post->fresh()->body_markdown);
 
@@ -93,7 +94,7 @@ final class HugoImportApplyTest extends TestCase
                 File::get($root . '/content/posts/php.md'),
             ));
 
-            $batch = app(HugoImportService::class)->run($root, true, $author);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
             $this->assertSame(1, $batch->stats['conflict']);
             $this->assertSame('CMS 人工标题', $post->fresh()->title);
         } finally {
@@ -117,7 +118,7 @@ final class HugoImportApplyTest extends TestCase
                 'body_markdown' => '占位正文',
             ]);
 
-            $batch = app(HugoImportService::class)->run($root, true, $author);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
 
             $this->assertSame(1, $batch->stats['conflict']);
             $this->assertSame(2, $batch->stats['created']);

@@ -27,7 +27,7 @@ final class HugoImportService
 
     public function run(
         string $sourcePath,
-        bool $apply,
+        string $mode,
         ?User $author = null,
         string $sourceType = ImportBatch::SOURCE_PATH,
         ?string $sourceName = null,
@@ -40,15 +40,7 @@ final class HugoImportService
         }
 
         try {
-            return $this->runLocked(
-                $sourcePath,
-                $apply,
-                $author,
-                $sourceType,
-                $sourceName,
-                $sourceBatchId,
-                $onProgress,
-            );
+            return $this->runLocked($sourcePath, $mode, $author, $sourceType, $sourceName, $sourceBatchId, $onProgress);
         } finally {
             $lock->release();
         }
@@ -56,14 +48,14 @@ final class HugoImportService
 
     private function runLocked(
         string $sourcePath,
-        bool $apply,
+        string $mode,
         ?User $author,
         string $sourceType,
         ?string $sourceName,
         ?int $sourceBatchId,
         ?Closure $onProgress,
     ): ImportBatch {
-        $mode = $apply ? ImportBatch::MODE_APPLY : ImportBatch::MODE_DRY_RUN;
+        $apply = $mode === ImportBatch::MODE_APPLY;
         $batch = ImportBatch::query()->create([
             'mode' => $mode,
             'status' => ImportBatch::STATUS_RUNNING,

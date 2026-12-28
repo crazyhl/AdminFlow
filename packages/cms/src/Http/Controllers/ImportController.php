@@ -119,7 +119,7 @@ final class ImportController
         try {
             $applyBatch = $this->service->run(
                 $batch->source_path,
-                true,
+                ImportBatch::MODE_APPLY,
                 $user,
                 $batch->source_type,
                 $batch->source_name,

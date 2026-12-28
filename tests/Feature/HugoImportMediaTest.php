@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use AdminFlow\CMS\Models\ImportBatch;
 use AdminFlow\CMS\Models\MediaImage;
 use AdminFlow\CMS\Models\Post;
 use AdminFlow\CMS\Services\HugoImportService;
@@ -56,11 +57,11 @@ final class HugoImportMediaTest extends TestCase
                 'is_active' => true,
             ]);
 
-            $dry = app(HugoImportService::class)->run($root, false);
+            $dry = app(HugoImportService::class)->run($root, ImportBatch::MODE_DRY_RUN);
             $this->assertSame(1, $dry->stats['media']);
             $this->assertSame(0, MediaImage::query()->count());
 
-            $batch = app(HugoImportService::class)->run($root, true, $author);
+            $batch = app(HugoImportService::class)->run($root, ImportBatch::MODE_APPLY, $author);
             $post = Post::query()->where('source_id', 'posts/media.md')->sole();
             $media = MediaImage::query()->sole();
 

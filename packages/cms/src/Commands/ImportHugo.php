@@ -31,13 +31,19 @@ final class ImportHugo extends Command
         }
 
         $apply = (bool) $this->option('apply');
-        $author = $this->resolveAuthor($apply);
+        $author = $this->resolveExplicitAuthor();
         if ($author === false) {
             return self::FAILURE;
         }
+        if ($apply && $author === null) {
+            $author = $this->resolveDefaultAuthor();
+            if ($author === false) {
+                return self::FAILURE;
+            }
+        }
 
         try {
-            $batch = $service->run($path, $apply, $author);
+            $batch = $service->run($path, $apply ? ImportBatch::MODE_APPLY : ImportBatch::MODE_DRY_RUN, $author);
         } catch (InvalidArgumentException $exception) {
             $this->error($exception->getMessage());
 
@@ -75,24 +81,25 @@ final class ImportHugo extends Command
         return $path;
     }
 
-    private function resolveAuthor(bool $apply): User|false|null
+    private function resolveExplicitAuthor(): User|false|null
     {
         $email = $this->option('author');
-        if (is_string($email) && trim($email) !== '') {
-            $author = User::query()->where('email', $email)->where('role', Role::SUPER_ADMIN->value)->first();
-            if ($author === null) {
-                $this->error('找不到该邮箱对应的超级管理员。');
-
-                return false;
-            }
-
-            return $author;
-        }
-
-        if (!$apply) {
+        if (!is_string($email) || trim($email) === '') {
             return null;
         }
 
+        $author = User::query()->where('email', $email)->where('role', Role::SUPER_ADMIN->value)->first();
+        if ($author === null) {
+            $this->error('找不到该邮箱对应的超级管理员。');
+
+            return false;
+        }
+
+        return $author;
+    }
+
+    private function resolveDefaultAuthor(): User|false
+    {
         $author = User::query()
             ->where('role', Role::SUPER_ADMIN->value)
             ->where('is_active', true)

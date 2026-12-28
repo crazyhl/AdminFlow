@@ -61,7 +61,7 @@ final class ImportPreflightRunner
         try {
             return $this->service->run(
                 $resolved['directory'],
-                false,
+                ImportBatch::MODE_DRY_RUN,
                 null,
                 $resolved['source_type'],
                 $resolved['source_name'],

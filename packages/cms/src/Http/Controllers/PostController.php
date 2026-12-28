@@ -333,7 +333,7 @@ final class PostController extends Controller
         Gate::authorize('viewAny', Post::class);
 
         $markdown = (string) $request->input('body_markdown', '');
-        $html = $this->markdownService->render($markdown, withSourceLines: true);
+        $html = $this->markdownService->renderForEditor($markdown);
 
         return response($html, Response::HTTP_OK, [
             'Content-Type' => 'text/html; charset=UTF-8',

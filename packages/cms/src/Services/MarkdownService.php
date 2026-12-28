@@ -4,6 +4,7 @@ namespace AdminFlow\CMS\Services;
 
 use AdminFlow\CMS\Support\SourceLineExtension;
 use Illuminate\Support\Str;
+use League\CommonMark\Extension\ExtensionInterface;
 
 class MarkdownService
 {
@@ -15,7 +16,23 @@ class MarkdownService
      * 2. 禁止不安全的 URI scheme（如 javascript:, vbscript:）。
      * 3. 剥离内联 JS 事件属性（如 onclick, onerror, onload 等）。
      */
-    public function render(string $markdown, bool $withSourceLines = false): string
+    public function render(string $markdown): string
+    {
+        return $this->renderHtml($markdown);
+    }
+
+    /**
+     * 渲染编辑器实时预览 HTML，为顶层块附加源码行号属性。
+     */
+    public function renderForEditor(string $markdown): string
+    {
+        return $this->renderHtml($markdown, [new SourceLineExtension()]);
+    }
+
+    /**
+     * @param list<ExtensionInterface> $extensions
+     */
+    private function renderHtml(string $markdown, array $extensions = []): string
     {
         if (trim($markdown) === '') {
             return '';
@@ -32,7 +49,7 @@ class MarkdownService
                     'soft_break' => "<br />\n",
                 ],
             ],
-            $withSourceLines ? [new SourceLineExtension()] : [],
+            $extensions,
         );
 
         return $this->sanitize($html);
