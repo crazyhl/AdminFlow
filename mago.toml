@@ -1,5 +1,5 @@
 # Mago configuration file
-# https://mago.carthage.software/1.59.0/zh/
+# https://mago.carthage.software/1.72.2/zh/
 version = "1"
 php-version = "8.5.0"
 
@@ -37,6 +37,8 @@ halstead = { enabled = false }
 # 参数列表阈值适配上下文传参
 excessive-parameter-list = { threshold = 8 }
 too-many-methods = { threshold = 15, exclude = ["tests/**"] }
+# 方法长度阈值适配 Laravel ServiceProvider/字典类与功能测试（默认 100 过严）
+excessive-method-length = { threshold = 150 }
 
 # 适配 Laravel / PHPUnit 社区惯用实践
 assertion-style = { enabled = false }
@@ -44,3 +46,7 @@ literal-named-argument = { enabled = false }
 no-isset = { enabled = false }
 strict-types = { enabled = false }
 no-empty = { enabled = false }
+
+[language-server]
+# composer 依赖变化后重新加载项目
+restart-on = ["composer.lock"]

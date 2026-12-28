@@ -11,12 +11,12 @@
         "adminflow/cms": "@dev"
     },
     "require-dev": {
-        "carthage-software/mago": "^1.59",
+        "carthage-software/mago": "^1.72",
         "fakerphp/faker": "^1.23",
         "laravel/sail": "^1.30",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.1",
-        "phpunit/phpunit": "^11.0"
+        "phpunit/phpunit": "^13.0"
     },
     "repositories": [
         {
